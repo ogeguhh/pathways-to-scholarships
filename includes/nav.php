@@ -1,6 +1,8 @@
 <?php
+
 // Pathways to Scholarships
 // Iteration 7: Role-Based Navigation
+// Iteration 8: Student and Parent Scholarship Features
 
 require_once __DIR__ . '/security.php';
 
@@ -20,12 +22,18 @@ $navIsAdmin = in_array(
 
 $navIsSuperAdmin = $navRole === 'Super-admin';
 
+// Iteration 8 role-specific navigation.
+$navIsStudent = $navRole === 'Student';
+$navIsParent = $navRole === 'Parent';
+
 $navMustChangePassword =
     (bool) ($navUser['must_change_password'] ?? false);
 
 if ($navMustChangePassword) {
     $navIsAdmin = false;
     $navIsSuperAdmin = false;
+    $navIsStudent = false;
+    $navIsParent = false;
 }
 
 // Identify the current URL to highlight the correct navigation link.
@@ -33,6 +41,7 @@ $currentPath = parse_url(
     $_SERVER['REQUEST_URI'] ?? '/',
     PHP_URL_PATH
 );
+
 ?>
 
 <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
@@ -236,12 +245,84 @@ $currentPath = parse_url(
 
                             <li><hr class="dropdown-divider"></li>
 
+                            <!-- Existing account settings. -->
+
                             <li>
                                 <a class="dropdown-item"
                                    href="/pages/profile.php">
                                     My Profile
                                 </a>
                             </li>
+
+                            <!-- Iteration 8: Student features. -->
+
+                            <?php if ($navIsStudent): ?>
+
+                                <li><hr class="dropdown-divider"></li>
+
+                                <li>
+                                    <h6 class="dropdown-header">
+                                        Scholarships
+                                    </h6>
+                                </li>
+
+                                <li>
+                                    <a
+                                        class="dropdown-item <?= $currentPath === '/pages/student_profile.php' ? 'active' : '' ?>"
+                                        href="/pages/student_profile.php"
+                                    >
+                                        My Scholarship Profile
+                                    </a>
+                                </li>
+
+                                <li>
+                                    <a
+                                        class="dropdown-item <?= $currentPath === '/pages/my_matches.php' ? 'active' : '' ?>"
+                                        href="/pages/my_matches.php"
+                                    >
+                                        My Matches
+                                    </a>
+                                </li>
+
+                                <li><hr class="dropdown-divider"></li>
+
+                            <?php endif; ?>
+
+                            <!-- Iteration 8: Parent features. -->
+
+                            <?php if ($navIsParent): ?>
+
+                                <li><hr class="dropdown-divider"></li>
+
+                                <li>
+                                    <h6 class="dropdown-header">
+                                        Family Scholarships
+                                    </h6>
+                                </li>
+
+                                <li>
+                                    <a
+                                        class="dropdown-item <?= $currentPath === '/pages/parent_profiles.php' ? 'active' : '' ?>"
+                                        href="/pages/parent_profiles.php"
+                                    >
+                                        Manage Child Profiles
+                                    </a>
+                                </li>
+
+                                <li>
+                                    <a
+                                        class="dropdown-item <?= $currentPath === '/pages/my_matches.php' ? 'active' : '' ?>"
+                                        href="/pages/my_matches.php"
+                                    >
+                                        My Matches
+                                    </a>
+                                </li>
+
+                                <li><hr class="dropdown-divider"></li>
+
+                            <?php endif; ?>
+
+                            <!-- Existing password management. -->
 
                             <li>
                                 <a class="dropdown-item"
@@ -255,6 +336,7 @@ $currentPath = parse_url(
                             <li>
 
                                 <!-- Logout uses POST and CSRF protection. -->
+
                                 <form
                                     method="POST"
                                     action="/pages/logout.php"
