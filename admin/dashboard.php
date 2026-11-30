@@ -79,55 +79,9 @@ $summaryStmt = $pdo->query(
 
 $summary = $summaryStmt->fetch();
 
-// Count active state/local scholarships by state.
-$stateStmt = $pdo->query(
-    "SELECT
-        st.state_name,
-        COUNT(s.scholarship_id) AS scholarship_count
-     FROM states st
-     JOIN scholarships s
-       ON s.state_id = st.state_id
-     WHERE s.status = 'active'
-       AND s.national_or_state_local = 'State/Local'
-     GROUP BY st.state_id, st.state_name
-     ORDER BY scholarship_count DESC, st.state_name
-     LIMIT 10"
-);
+require_once $projectRoot . '/includes/scholarship_statistics.php';
 
-$stateCoverage = $stateStmt->fetchAll();
-
-// Count active national scholarships by theme.
-$themeStmt = $pdo->query(
-    "SELECT
-        nt.theme_name,
-        COUNT(s.scholarship_id) AS scholarship_count
-     FROM national_themes nt
-     JOIN scholarships s
-       ON s.theme_id = nt.theme_id
-     WHERE s.status = 'active'
-       AND s.national_or_state_local = 'National'
-     GROUP BY nt.theme_id, nt.theme_name
-     ORDER BY scholarship_count DESC, nt.theme_name"
-);
-
-$themeCoverage = $themeStmt->fetchAll();
-
-// Convert database results into arrays for Chart.js.
-$stateLabels = [];
-$stateCounts = [];
-
-foreach ($stateCoverage as $state) {
-    $stateLabels[] = $state['state_name'];
-    $stateCounts[] = (int) $state['scholarship_count'];
-}
-
-$themeLabels = [];
-$themeCounts = [];
-
-foreach ($themeCoverage as $theme) {
-    $themeLabels[] = $theme['theme_name'];
-    $themeCounts[] = (int) $theme['scholarship_count'];
-}
+$statistics = loadScholarshipStatistics($pdo);
 
 $pageTitle = 'Admin Dashboard | Pathways to Scholarships';
 
@@ -166,6 +120,8 @@ require_once $projectRoot . '/includes/nav.php';
             </div>
         <?php endforeach; ?>
     </div>
+
+    <?php require $projectRoot . '/includes/scholarship_summary_cards.php'; ?>
 
     <h2 class="h4 mb-3">Data Quality Overview</h2>
 
@@ -299,79 +255,8 @@ require_once $projectRoot . '/includes/nav.php';
         </form>
     </section>
 
-    <section class="mb-5">
-        <h2 class="h4">Scholarships by State</h2>
-
-        <div style="height: 350px;">
-            <canvas id="adminStateChart"></canvas>
-        </div>
-    </section>
-
-    <section class="mb-5">
-        <h2 class="h4">National Scholarships by Theme</h2>
-
-        <div style="height: 350px;">
-            <canvas id="adminThemeChart"></canvas>
-        </div>
-    </section>
+    <?php require $projectRoot . '/includes/scholarship_charts.php'; ?>
 </main>
-
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-<script>
-// Pass the database statistics from PHP to JavaScript as JSON.
-const adminStateLabels = <?= json_encode($stateLabels, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
-const adminStateCounts = <?= json_encode($stateCounts) ?>;
-
-const adminThemeLabels = <?= json_encode($themeLabels, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
-const adminThemeCounts = <?= json_encode($themeCounts) ?>;
-
-// Create the state coverage chart.
-new Chart(document.getElementById('adminStateChart'), {
-    type: 'bar',
-    data: {
-        labels: adminStateLabels,
-        datasets: [{
-            label: 'Scholarships',
-            data: adminStateCounts,
-            backgroundColor: 'rgba(13, 110, 253, 0.7)'
-        }]
-    },
-    options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-            y: {
-                beginAtZero: true,
-                ticks: { precision: 0 }
-            }
-        }
-    }
-});
-
-// Create the national theme chart.
-new Chart(document.getElementById('adminThemeChart'), {
-    type: 'bar',
-    data: {
-        labels: adminThemeLabels,
-        datasets: [{
-            label: 'Scholarships',
-            data: adminThemeCounts,
-            backgroundColor: 'rgba(25, 135, 84, 0.7)'
-        }]
-    },
-    options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        scales: {
-            y: {
-                beginAtZero: true,
-                ticks: { precision: 0 }
-            }
-        }
-    }
-});
-</script>
 
 <?php
 require_once $projectRoot . '/includes/footer.php';

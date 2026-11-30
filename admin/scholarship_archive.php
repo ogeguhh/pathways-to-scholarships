@@ -63,11 +63,11 @@ try {
     // Soft delete: retain the record and all its relationships.
     $update = $pdo->prepare(
         'UPDATE scholarships
-         SET status = ?
+         SET status = ?, updated_by = ?
          WHERE scholarship_id = ?'
     );
 
-    $update->execute(['archived', $id]);
+    $update->execute(['archived', current_user_id(), $id]);
 
     // Record the administrative action in the existing audit table.
     $audit = $pdo->prepare(

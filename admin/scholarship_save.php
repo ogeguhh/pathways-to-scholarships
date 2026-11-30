@@ -404,7 +404,12 @@ try {
         );
     }
 
+    // Record the administrator responsible for the change.
+    $data['updated_by'] = current_user_id();
+
     if ($id === null) {
+        $data['created_by'] = current_user_id();
+
         // Insert a new scholarship using validated form values.
         $columns = array_keys($data);
 
@@ -474,7 +479,7 @@ try {
     }
 
     // Record the administrative action.
-    // user_id is NULL until Iteration 7 authentication exists.
+    // Record the authenticated administrator responsible for the action.
     $audit = $pdo->prepare(
         'INSERT INTO audit_log
             (user_id, action, entity_type, entity_id, details)
@@ -488,8 +493,7 @@ try {
         $id,
         json_encode(
             [
-                'scholarship_name' => $name,
-                'development_mode' => true
+                'scholarship_name' => $name
             ],
             JSON_THROW_ON_ERROR
         )

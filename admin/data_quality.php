@@ -22,8 +22,7 @@ ensure_session();
 
 $pdo = getDBConnection();
 
-// Use a fixed 90-day threshold for stale verification records.
-$staleDays = 90;
+// Verification dates become stale after six calendar months.
 
 // Each query is read-only and returns records needing review.
 $qualityChecks = [
@@ -39,17 +38,15 @@ $qualityChecks = [
         "
     ],
     'Stale Verification Dates' => [
-        'description' => 'Scholarships not verified within the last 90 days.',
+        'description' => 'Scholarships verified more than six months ago. Missing dates are reported under Missing Key Fields.',
         'sql' => "
             SELECT scholarship_id, scholarship_name,
                    verification_date AS issue_value
             FROM scholarships
             WHERE status = 'active'
-              AND (
-                  verification_date IS NULL
-                  OR verification_date < DATE_SUB(
-                      CURRENT_DATE(), INTERVAL 90 DAY
-                  )
+              AND verification_date IS NOT NULL
+              AND verification_date < DATE_SUB(
+                  CURRENT_DATE(), INTERVAL 6 MONTH
               )
             ORDER BY verification_date ASC
         "
@@ -87,49 +84,109 @@ $qualityChecks = [
         "
     ],
     'Possible Duplicates' => [
-        'description' => 'Scholarships with matching URLs and names, or matching names and providers with different URLs.',
+        'description' => 'Scholarships from the same provider with similar names and different official URLs. These are candidates for manual review.',
         'sql' => "
-            SELECT s.scholarship_id, s.scholarship_name,
-                   s.official_url AS issue_value
+            SELECT
+                s.scholarship_id,
+                s.scholarship_name,
+                s.official_url,
+                other.scholarship_id AS other_id,
+                other.scholarship_name AS other_name,
+                other.official_url AS other_url
             FROM scholarships s
+            JOIN scholarships other
+              ON other.provider_id = s.provider_id
+             AND other.scholarship_id > s.scholarship_id
             WHERE s.status = 'active'
+              AND other.status = 'active'
               AND s.normalized_url IS NOT NULL
-              AND TRIM(s.normalized_url) <> ''
-              AND EXISTS (
-                  SELECT 1
-                  FROM scholarships other
-                  WHERE other.status = 'active'
-                    AND (
-                        (
-                            BINARY other.normalized_url =
-                                BINARY s.normalized_url
-                            AND BINARY LOWER(TRIM(other.scholarship_name)) =
-                                BINARY LOWER(TRIM(s.scholarship_name))
-                        )
-                        OR
-                        (
-                            other.provider_id = s.provider_id
-                            AND BINARY LOWER(TRIM(other.scholarship_name)) =
-                                BINARY LOWER(TRIM(s.scholarship_name))
-                            AND BINARY other.normalized_url <>
-                                BINARY s.normalized_url
-                        )
-                    )
-                    AND other.scholarship_id <> s.scholarship_id
-              )
-            ORDER BY s.normalized_url, s.scholarship_name
+              AND other.normalized_url IS NOT NULL
+              AND BINARY s.normalized_url <>
+                  BINARY other.normalized_url
+            ORDER BY s.scholarship_name
         "
     ]
 ];
+
+function normalizeDuplicateName(string $name): string
+{
+    $name = mb_strtolower(trim($name), 'UTF-8');
+    $name = preg_replace('/[^\p{L}\p{N}]+/u', ' ', $name);
+
+    return trim($name ?? '');
+}
+
+// Similarity is a review aid, not an automatic duplicate rule.
+function scholarshipNamesAreSimilar(string $first, string $second): bool
+{
+    $first = normalizeDuplicateName($first);
+    $second = normalizeDuplicateName($second);
+
+    if ($first === '' || $second === '') {
+        return false;
+    }
+
+    if ($first === $second) {
+        return true;
+    }
+
+    similar_text($first, $second, $percentage);
+
+    return $percentage >= 85;
+}
 
 $results = [];
 
 foreach ($qualityChecks as $name => $check) {
     $stmt = $pdo->query($check['sql']);
 
+    $records = $stmt->fetchAll();
+
+    if ($name === 'Possible Duplicates') {
+        $flagged = [];
+
+        foreach ($records as $pair) {
+            if (!scholarshipNamesAreSimilar(
+                $pair['scholarship_name'],
+                $pair['other_name']
+            )) {
+                continue;
+            }
+
+            $id = (int) $pair['scholarship_id'];
+            $otherId = (int) $pair['other_id'];
+
+            foreach ([
+                [$id, $pair['scholarship_name'],
+                    $pair['official_url'], $otherId,
+                    $pair['other_name'], $pair['other_url']],
+                [$otherId, $pair['other_name'],
+                    $pair['other_url'], $id,
+                    $pair['scholarship_name'], $pair['official_url']]
+            ] as $match) {
+                [$recordId, $recordName, $url,
+                    $matchingId, $matchingName, $matchingUrl] = $match;
+
+                if (!isset($flagged[$recordId])) {
+                    $flagged[$recordId] = [
+                        'scholarship_id' => $recordId,
+                        'scholarship_name' => $recordName,
+                        'issue_value' => $url
+                    ];
+                }
+
+                $flagged[$recordId]['issue_value'] .=
+                    ' | Possible match #' . $matchingId .
+                    ': ' . $matchingName . ' (' . $matchingUrl . ')';
+            }
+        }
+
+        $records = array_values($flagged);
+    }
+
     $results[$name] = [
         'description' => $check['description'],
-        'records' => $stmt->fetchAll()
+        'records' => $records
     ];
 }
 

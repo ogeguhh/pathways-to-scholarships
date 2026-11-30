@@ -23,7 +23,8 @@ function importStudentFromFilename(string $filename): ?string
     $base = pathinfo(basename($filename), PATHINFO_FILENAME);
 
     if (preg_match('/^([A-Za-z-]+)_([A-Za-z-]+)/', $base, $matches)) {
-        return $matches[1] . '_' . $matches[2];
+        $candidate = $matches[1] . '_' . $matches[2];
+        return importCanonicalStudent($candidate);
     }
 
     return null;
@@ -68,8 +69,8 @@ function stageScholarshipCSV(string $filePath, string $originalFilename): int
 
         $batchStmt = $pdo->prepare(
             'INSERT INTO import_batches
-             (file_name, contributing_student, batch_status, total_rows)
-             VALUES (:file_name, :student, :status, :total_rows)'
+             (file_name, contributing_student, batch_status, total_rows, uploaded_by)
+             VALUES (:file_name, :student, :status, :total_rows, :uploaded_by)'
         );
 
         $batchStmt->execute([
@@ -77,6 +78,7 @@ function stageScholarshipCSV(string $filePath, string $originalFilename): int
             ':student' => $student,
             ':status' => 'staged',
             ':total_rows' => count($rows),
+            ':uploaded_by' => current_user_id(),
         ]);
 
         $batchId = (int) $pdo->lastInsertId();
@@ -124,6 +126,25 @@ function stageScholarshipCSV(string $filePath, string $originalFilename): int
             $status = $result['status'];
             $message = $result['message'];
             $duplicateId = null;
+
+            // Explicit row attribution takes precedence over filename.
+            $rawStudent = trim((string) (
+                $row['data']['Contributing student'] ?? ''
+            ));
+
+            $rowStudent = $rawStudent !== ''
+                ? importCanonicalStudent($rawStudent)
+                : $student;
+
+            $cleaned['contributing_student'] = $rowStudent;
+
+            if ($rowStudent === null &&
+                in_array($status, ['Ready', 'Warning'], true)) {
+                $status = 'Warning';
+                $message = trim(
+                    $message . ' Contributing student unknown.'
+                );
+            }
 
             $url = $cleaned['normalized_url'];
             $name = $cleaned['Scholarship name'];
@@ -319,10 +340,12 @@ function commitScholarshipBatch(int $batchId): int
                 other_eligibility,
                 verification_date,
                 notes,
-                contributing_student
+                contributing_student,
+                created_by,
+                updated_by
              ) VALUES (
                 ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+                ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
              )'
         );
 
@@ -343,12 +366,19 @@ function commitScholarshipBatch(int $batchId): int
                 JSON_THROW_ON_ERROR
             );
 
+            // Older staged batches may only have batch attribution.
+            $rowStudent = array_key_exists('contributing_student', $data)
+                ? $data['contributing_student']
+                : importCanonicalStudent(
+                    $batch['contributing_student'] ?? null
+                );
+
             // Assign national themes only to national scholarships.
             $themeId = null;
 
             if (($data['classification'] ?? '') === 'National') {
                 $assignedTheme = importAssignedNationalTheme(
-                    $batch['contributing_student'] ?? null
+                    $rowStudent
                 );
 
                 $themeId = importNationalThemeId($pdo, $assignedTheme);
@@ -436,7 +466,10 @@ function commitScholarshipBatch(int $batchId): int
                 $data['Other major eligibility requirements'],
                 $data['Verification date_date'],
                 importPreservedNotes($data),
-                $batch['contributing_student'],
+                $rowStudent,
+                // Record the administrator committing the scholarship.
+                current_user_id(),
+                current_user_id(),
             ]);
 
             $scholarshipId = (int) $pdo->lastInsertId();

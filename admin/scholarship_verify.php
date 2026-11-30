@@ -68,11 +68,12 @@ try {
     // Use the database's current date for consistency.
     $update = $pdo->prepare(
         'UPDATE scholarships
-         SET verification_date = CURRENT_DATE()
+         SET verification_date = CURRENT_DATE(),
+             updated_by = ?
          WHERE scholarship_id = ?'
     );
 
-    $update->execute([$id]);
+    $update->execute([current_user_id(), $id]);
 
     // Store the old and new dates in the audit record.
     $audit = $pdo->prepare(
@@ -86,8 +87,7 @@ try {
             JSON_OBJECT(
                 "scholarship_name", ?,
                 "previous_verification_date", ?,
-                "new_verification_date", CURRENT_DATE(),
-                "development_mode", true
+                "new_verification_date", CURRENT_DATE()
             )
          )'
     );

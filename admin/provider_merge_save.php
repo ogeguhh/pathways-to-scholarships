@@ -88,11 +88,11 @@ try {
     // Move all scholarship references to the retained provider.
     $update = $pdo->prepare(
         'UPDATE scholarships
-         SET provider_id = ?
+         SET provider_id = ?, updated_by = ?
          WHERE provider_id = ?'
     );
 
-    $update->execute([$targetId, $sourceId]);
+    $update->execute([$targetId, current_user_id(), $sourceId]);
 
     // Record the merge before deleting the source provider.
     $details = [
