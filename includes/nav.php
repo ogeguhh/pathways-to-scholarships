@@ -90,6 +90,73 @@ $currentPath = parse_url(
                     </a>
                 </li>
 
+
+                <?php if (
+                    in_array($navRole, ['Student', 'Parent'], true)
+                    && !$navMustChangePassword
+                ): ?>
+
+                    <li class="nav-item dropdown">
+
+                        <a class="nav-link dropdown-toggle"
+                           href="#"
+                           role="button"
+                           data-bs-toggle="dropdown"
+                           aria-expanded="false">
+                            <?= $navRole === 'Parent'
+                                ? 'Family Scholarships'
+                                : 'My Scholarships' ?>
+                        </a>
+
+                        <ul class="dropdown-menu">
+
+                            <li>
+                                <a class="dropdown-item"
+                                   href="/pages/student_profiles.php">
+                                    <?= $navRole === 'Parent'
+                                        ? 'Child Profiles'
+                                        : 'Student Profile' ?>
+                                </a>
+                            </li>
+
+                            <li>
+                                <a class="dropdown-item"
+                                   href="/pages/my_matches.php">
+                                    My Matches
+                                </a>
+                            </li>
+
+                            <li>
+                                <a class="dropdown-item"
+                                   href="/pages/saved_scholarships.php">
+                                    Saved Scholarships
+                                </a>
+                            </li>
+
+                            <li>
+                                <a class="dropdown-item"
+                                   href="/pages/upcoming_deadlines.php">
+                                    Upcoming Deadlines
+                                </a>
+                            </li>
+
+                            <?php if ($navRole === 'Parent'): ?>
+
+                                <li>
+                                    <a class="dropdown-item"
+                                       href="/pages/parent_dashboard.php">
+                                        Parent Dashboard
+                                    </a>
+                                </li>
+
+                            <?php endif; ?>
+
+                        </ul>
+
+                    </li>
+
+                <?php endif; ?>
+
                 <!-- Administrative links are restricted by role. -->
 
                 <?php if ($navIsAdmin): ?>

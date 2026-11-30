@@ -575,6 +575,11 @@ require_once $projectRoot . '/includes/nav.php';
         </div>
     </form>
 
+    <?php
+    require_once $projectRoot . '/includes/saved_service.php';
+    $bookmarkData = bookmarkContext($pdo);
+    ?>
+
     <div id="scholarshipResults"
          aria-live="polite">
 
@@ -669,6 +674,11 @@ require_once $projectRoot . '/includes/nav.php';
                                    rel="noopener noreferrer">
                                     Official Website
                                 </a>
+    <?php renderBookmark(
+        $bookmarkData,
+        (int) $scholarship['scholarship_id']
+    ); ?>
+
                             </div>
 
                         </div>
@@ -748,6 +758,11 @@ require_once $projectRoot . '/includes/nav.php';
                                            rel="noopener noreferrer">
                                             Official Website
                                         </a>
+    <?php renderBookmark(
+        $bookmarkData,
+        (int) $scholarship['scholarship_id']
+    ); ?>
+
                                     </div>
                                 </td>
                             </tr>
@@ -788,5 +803,6 @@ require_once $projectRoot . '/includes/nav.php';
 
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="/assets/js/scholarship_search.js"></script>
+<script src="/assets/js/scholarship_bookmarks.js"></script>
 
 <?php require_once $projectRoot . '/includes/footer.php'; ?>

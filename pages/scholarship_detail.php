@@ -124,6 +124,15 @@ require_once $projectRoot . '/includes/nav.php';
         <?php endif; ?>
     </div>
 
+    <?php
+    require_once $projectRoot . '/includes/saved_service.php';
+    $bookmarkData = bookmarkContext($pdo);
+    ?>
+
+    <div class="mb-4" style="max-width: 320px;">
+        <?php renderBookmark($bookmarkData, (int) $id); ?>
+    </div>
+
     <h2 class="h4">Scholarship Information</h2>
 
     <?php
@@ -198,5 +207,8 @@ require_once $projectRoot . '/includes/nav.php';
     <?php endif; ?>
 
 </main>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="/assets/js/scholarship_bookmarks.js"></script>
 
 <?php require_once $projectRoot . '/includes/footer.php'; ?>
