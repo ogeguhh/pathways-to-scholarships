@@ -135,6 +135,11 @@ require dirname(__DIR__) . '/includes/nav.php';
                                     Edit Profile
                                 </a>
 
+                                <a class="btn btn-primary"
+                                   href="/pages/my_matches.php?profile_id=<?= $profileId ?>">
+                                    View Matches
+                                </a>
+
                                 <?php if ($isParent): ?>
 
                                     <form method="POST"

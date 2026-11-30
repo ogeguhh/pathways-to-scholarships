@@ -119,6 +119,13 @@ $currentPath = parse_url(
                                 </a>
                             </li>
 
+                            <li>
+                                <a class="dropdown-item"
+                                   href="/pages/my_matches.php">
+                                    My Matches
+                                </a>
+                            </li>
+
                         </ul>
 
                     </li>
