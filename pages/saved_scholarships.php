@@ -163,10 +163,46 @@ require dirname(__DIR__) . '/includes/nav.php';
                                 <?= e(familyDeadlineLabel($item)) ?>
                             </p>
 
-                            <p>
-                                <strong>Application Status:</strong>
-                                <?= e($item['application_status']) ?>
-                            </p>
+                            <div class="application-status-control mb-3"
+                                 data-profile-id="<?= $profileId ?>"
+                                 data-scholarship-id="<?= (int) $item['scholarship_id'] ?>"
+                                 data-csrf="<?= e(csrf_token()) ?>">
+
+                                <label class="form-label fw-semibold"
+                                       for="status_<?= $profileId ?>_<?= (int) $item['scholarship_id'] ?>">
+                                    Application Status
+                                </label>
+
+                                <select
+                                    id="status_<?= $profileId ?>_<?= (int) $item['scholarship_id'] ?>"
+                                    class="form-select application-status-select"
+                                    data-previous-status="<?= e($item['application_status']) ?>">
+
+                                    <?php foreach ([
+                                        'Interested',
+                                        'In Progress',
+                                        'Submitted',
+                                        'Awarded',
+                                        'Not Awarded'
+                                    ] as $statusOption): ?>
+
+                                        <option value="<?= e($statusOption) ?>"
+                                            <?= $item['application_status'] === $statusOption
+                                                ? 'selected' : '' ?>>
+
+                                            <?= e($statusOption) ?>
+
+                                        </option>
+
+                                    <?php endforeach; ?>
+
+                                </select>
+
+                                <div class="application-status-message small mt-1"
+                                     role="status"
+                                     aria-live="polite"></div>
+
+                            </div>
 
                             <?php if ($item['status'] === 'active'): ?>
 
@@ -224,5 +260,6 @@ require dirname(__DIR__) . '/includes/nav.php';
 
 <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 <script src="/assets/js/scholarship_bookmarks.js"></script>
+<script src="/assets/js/application_status.js"></script>
 
 <?php require dirname(__DIR__) . '/includes/footer.php'; ?>
