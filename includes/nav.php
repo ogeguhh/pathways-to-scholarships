@@ -126,6 +126,13 @@ $currentPath = parse_url(
                                 </a>
                             </li>
 
+                            <li>
+                                <a class="dropdown-item"
+                                   href="/pages/saved_scholarships.php">
+                                    Saved Scholarships
+                                </a>
+                            </li>
+
                         </ul>
 
                     </li>

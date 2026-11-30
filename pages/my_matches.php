@@ -68,6 +68,10 @@ if ($profileId) {
     );
 }
 
+require_once dirname(__DIR__) . '/includes/saved_service.php';
+
+$bookmarkData = bookmarkContext($pdo);
+
 $pageTitle = 'My Matches | Pathways to Scholarships';
 
 require dirname(__DIR__) . '/includes/header.php';
@@ -271,6 +275,14 @@ require dirname(__DIR__) . '/includes/nav.php';
                                             View Details
                                         </a>
 
+                                        <div class="mt-2">
+                                            <?php renderBookmark(
+                                                $bookmarkData,
+                                                (int) $scholarship['scholarship_id'],
+                                                $profileId
+                                            ); ?>
+                                        </div>
+
                                     </div>
 
                                 </div>
@@ -290,5 +302,8 @@ require dirname(__DIR__) . '/includes/nav.php';
     <?php endif; ?>
 
 </main>
+
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="/assets/js/scholarship_bookmarks.js"></script>
 
 <?php require dirname(__DIR__) . '/includes/footer.php'; ?>
