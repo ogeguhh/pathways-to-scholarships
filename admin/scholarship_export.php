@@ -38,7 +38,7 @@ if (!is_string($type) ||
     $type = '';
 }
 
-// Export all stored scholarship records, including archived ones.
+// Export active scholarship records only.
 // Optional filters narrow the exported dataset.
 $sql = "
     SELECT
@@ -53,7 +53,7 @@ $sql = "
       ON pt.provider_type_id = p.provider_type_id
     LEFT JOIN states st
       ON st.state_id = s.state_id
-    WHERE 1 = 1
+    WHERE s.status = 'active'
 ";
 
 $parameters = [];
