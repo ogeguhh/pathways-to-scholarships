@@ -95,7 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $sample === false ||
                     str_contains($sample, "\0") ||
                     $header === false ||
-                    count($header) !== 29
+                    !in_array(count($header), [29, 30], true)
                 ) {
                     $errors[] = $filename . ': Invalid CSV content or headings.';
                     continue;

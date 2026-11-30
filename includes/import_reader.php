@@ -67,7 +67,10 @@ function readScholarshipCSV(string $filePath): array
         );
 
         $missing = array_values(array_diff($required, $headers));
-        $extra = array_values(array_diff($headers, $required));
+        $extra = array_values(array_diff(
+            $headers,
+            array_merge($required, ['Contributing student'])
+        ));
 
         if ($missing !== [] || $extra !== []) {
             $messages = [];
@@ -85,9 +88,9 @@ function readScholarshipCSV(string $filePath): array
             );
         }
 
-        if (count($headers) !== 29) {
+        if (!in_array(count($headers), [29, 30], true)) {
             throw new RuntimeException(
-                'The scholarship template must contain exactly 29 columns.'
+                'Use 29 required columns and an optional Contributing student column.'
             );
         }
 

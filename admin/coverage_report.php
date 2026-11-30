@@ -60,6 +60,13 @@ $themeStmt = $pdo->query(
 
 $themeCoverage = $themeStmt->fetchAll();
 
+$unassignedNational = (int) $pdo->query(
+    "SELECT COUNT(*) FROM scholarships
+     WHERE status = 'active'
+       AND national_or_state_local = 'National'
+       AND theme_id IS NULL"
+)->fetchColumn();
+
 // These totals provide an overview of the current dataset.
 $summaryStmt = $pdo->query(
     "SELECT
@@ -109,6 +116,12 @@ require_once $projectRoot . '/includes/nav.php';
         and identify gaps in the current dataset.
     </p>
 
+    <div class="alert alert-info">
+        National scholarships without an assigned theme are counted
+        separately. A theme with no assigned records may still have
+        relevant scholarships awaiting attribution.
+    </div>
+
     <div class="row g-3 mb-5">
         <?php
         $summaryCards = [
@@ -116,7 +129,8 @@ require_once $projectRoot . '/includes/nav.php';
             'State/Local Scholarships' => $stateCount,
             'National Scholarships' => $nationalCount,
             'States With No Coverage' => $statesWithoutCoverage,
-            'Themes With No Coverage' => $themesWithoutCoverage
+            'Themes With No Assigned Records' => $themesWithoutCoverage,
+            'Unassigned National Scholarships' => $unassignedNational
         ];
         ?>
 
