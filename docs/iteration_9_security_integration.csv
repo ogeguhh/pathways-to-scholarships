@@ -1,0 +1,24 @@
+Test,Result
+Malformed search parameter: keyword,PASS
+Malformed search parameter: award_min,PASS
+Malformed search parameter: award_max,PASS
+Malformed search parameter: deadline_from,PASS
+Malformed search parameter: deadline_to,PASS
+Malformed search parameter: sort,PASS
+Reflected HTML is escaped,PASS
+Visitor cannot download administrative export,PASS
+Official template contains 29 columns,PASS
+Invalid extension rejected,PASS
+Binary CSV rejected,PASS
+Invalid UTF-8 rejected,PASS
+Invalid headings rejected,PASS
+Incorrect template rejected,PASS
+Upload rejects invalid CSRF token,PASS
+Valid CSV reaches staging,PASS
+Export returns CSV attachment,PASS
+Export preserves official template headings,PASS
+All exported records contain 29 columns,PASS
+Export contains no unneutralized formula prefixes,PASS
+Malformed user filters handled,PASS
+Malformed reference table rejected,PASS
+Unauthorized reference table rejected,PASS

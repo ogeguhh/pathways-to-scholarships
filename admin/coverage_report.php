@@ -156,7 +156,7 @@ require_once $projectRoot . '/includes/nav.php';
             National scholarships are reported separately.
         </p>
 
-        <div class="table-responsive">
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Scholarship coverage table 1">
             <table class="table table-striped table-bordered align-middle">
                 <thead>
                     <tr>
@@ -199,7 +199,7 @@ require_once $projectRoot . '/includes/nav.php';
             Counts include active national scholarships only.
         </p>
 
-        <div class="table-responsive">
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Scholarship coverage table 2">
             <table class="table table-striped table-bordered align-middle">
                 <thead>
                     <tr>

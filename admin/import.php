@@ -16,8 +16,7 @@ require_once $projectRoot . '/includes/config.php';
 require_once $projectRoot . '/includes/security.php';
 require_once $projectRoot . '/includes/import_service.php';
 
-// Temporary development-only access restriction.
-// Replace with administrator authentication before deployment.
+// Restrict scholarship imports to authorized administrators.
 require_role('Administrator');
 
 $errors = [];
@@ -50,6 +49,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         } else {
             foreach ($files['name'] as $index => $filename) {
+
+                // Reject malformed nested multipart upload fields.
+                if (!is_string($filename) ||
+                    !is_int($files['error'][$index] ?? null) ||
+                    !is_int($files['size'][$index] ?? null) ||
+                    !is_string($files['tmp_name'][$index] ?? null)) {
+                    $errors[] = 'Invalid upload structure.';
+                    continue;
+                }
+
 
                 $uploadError = $files['error'][$index] ?? UPLOAD_ERR_NO_FILE;
                 $fileSize = (int) ($files['size'][$index] ?? 0);
@@ -86,14 +95,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     continue;
                 }
 
-                $sample = fread($handle, 4096);
+                $sample = stream_get_contents($handle, $maxFileSize + 1);
                 rewind($handle);
                 $header = fgetcsv($handle, 0, ',', '"', '');
                 fclose($handle);
 
                 if (
                     $sample === false ||
-                    str_contains($sample, "\0") ||
+                    strlen($sample) > $maxFileSize ||
+                    !mb_check_encoding($sample, 'UTF-8') ||
+                    preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', $sample) ||
+                    str_contains($sample, '<?') ||
                     $header === false ||
                     !in_array(count($header), [29, 30], true)
                 ) {

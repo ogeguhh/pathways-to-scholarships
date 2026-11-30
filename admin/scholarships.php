@@ -172,11 +172,15 @@ require_once $projectRoot . '/includes/nav.php';
                         <td><?= (int) $scholarship['scholarship_id'] ?></td>
 
                         <td>
-                            <a href="<?= e($scholarship['official_url']) ?>"
+                            <?php if (isSafeExternalUrl($scholarship['official_url'])): ?>
+<a href="<?= e($scholarship['official_url']) ?>"
                                target="_blank"
                                rel="noopener noreferrer">
                                 <?= e($scholarship['scholarship_name']) ?>
                             </a>
+<?php else: ?>
+<?= e($scholarship['scholarship_name']) ?>
+<?php endif; ?>
                         </td>
 
                         <td><?= e($scholarship['provider_name']) ?></td>

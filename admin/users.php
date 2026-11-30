@@ -17,9 +17,12 @@ $pdo = getDBConnection();
 $pageTitle = 'User Management | Pathways to Scholarships';
 
 // Retrieve the selected search and filter values.
-$search = trim((string) ($_GET['search'] ?? ''));
-$role = (string) ($_GET['role'] ?? '');
-$status = (string) ($_GET['status'] ?? '');
+$search = is_string($_GET['search'] ?? null)
+    ? trim($_GET['search']) : '';
+$role = is_string($_GET['role'] ?? null)
+    ? $_GET['role'] : '';
+$status = is_string($_GET['status'] ?? null)
+    ? $_GET['status'] : '';
 
 $allowedRoles = [
     'Student',

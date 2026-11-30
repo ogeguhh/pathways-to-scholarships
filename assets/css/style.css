@@ -1,0 +1,65 @@
+
+
+/* Iteration 9: Accessibility improvements */
+
+/* Maintain the blue navigation theme with readable text. */
+.navbar.bg-primary {
+    background-color: #084298 !important;
+    --bs-navbar-color: #ffffff;
+    --bs-navbar-hover-color: #ffffff;
+    --bs-navbar-active-color: #ffffff;
+}
+
+.navbar.bg-primary .navbar-nav .nav-link {
+    color: #ffffff;
+}
+
+.navbar.bg-primary .nav-link:hover,
+.navbar.bg-primary .nav-link.active {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+/* Warning badges require dark text on yellow backgrounds. */
+.badge.bg-warning {
+    color: #212529 !important;
+}
+
+/* Accessible contrast for outlined information buttons. */
+.btn-outline-info {
+    --bs-btn-color: #087083;
+    --bs-btn-border-color: #087083;
+    --bs-btn-hover-color: #ffffff;
+    --bs-btn-hover-bg: #087083;
+    --bs-btn-hover-border-color: #087083;
+    --bs-btn-active-color: #ffffff;
+    --bs-btn-active-bg: #087083;
+    --bs-btn-active-border-color: #087083;
+}
+
+/* Visible keyboard focus on interactive elements. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible {
+    outline: 3px solid #084298;
+    outline-offset: 2px;
+}
+
+.navbar.bg-primary a:focus-visible,
+.navbar.bg-primary button:focus-visible {
+    outline-color: #ffffff;
+}
+
+/* Keep wide tables scrollable within their containers. */
+.table-responsive {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.table-responsive:focus-visible {
+    outline-offset: -3px;
+}

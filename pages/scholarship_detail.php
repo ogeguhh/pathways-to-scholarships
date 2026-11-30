@@ -114,7 +114,7 @@ require_once $projectRoot . '/includes/nav.php';
         );
         ?>
 
-        <?php if (in_array($scheme, ['http', 'https'], true)): ?>
+        <?php if (isSafeExternalUrl($url)): ?>
             <a href="<?= e($url) ?>"
                target="_blank"
                rel="noopener noreferrer"

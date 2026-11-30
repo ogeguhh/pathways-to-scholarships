@@ -218,7 +218,7 @@ require_once $projectRoot . '/includes/nav.php';
                             </th>
                             <td>
                                 <?php if ($label === 'Official URL'
-                                    && !empty($value)): ?>
+                                    && isSafeExternalUrl($value)): ?>
                                     <a href="<?= e($value) ?>"
                                        target="_blank"
                                        rel="noopener noreferrer">

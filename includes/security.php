@@ -6,6 +6,35 @@ require_once __DIR__ . '/db.php';
 
 define('SESSION_TIMEOUT', 1800);
 
+// Prevent sensitive responses from being cached by browsers or proxies.
+if (PHP_SAPI !== 'cli' && !headers_sent()) {
+    header('Cache-Control: no-store');
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: DENY');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+}
+
+// Never expose PHP warnings or stack traces in browser responses.
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+
+// Validate external links independently of HTML escaping.
+function isSafeExternalUrl(mixed $value): bool
+{
+    if (!is_string($value) ||
+        !filter_var($value, FILTER_VALIDATE_URL)) {
+        return false;
+    }
+
+    $scheme = strtolower(
+        (string) parse_url($value, PHP_URL_SCHEME)
+    );
+
+    return in_array($scheme, ['http', 'https'], true);
+}
+
+
 // Escape HTML output to prevent cross-site scripting.
 function e(?string $value): string
 {

@@ -100,6 +100,14 @@ function readScholarshipCSV(string $filePath): array
         while (($values = fgetcsv($handle, 0, ',', '"', '')) !== false) {
             $rowNumber++;
 
+            // Bound memory and database work for a single import.
+            if ($rowNumber > 10001) {
+                throw new RuntimeException(
+                    'CSV files may contain at most 10,000 data rows.'
+                );
+            }
+
+
             // Ignore completely blank lines.
             if (
                 count($values) === 1 &&

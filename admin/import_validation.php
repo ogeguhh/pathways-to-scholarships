@@ -169,7 +169,7 @@ require_once $projectRoot . '/includes/nav.php';
     </div>
 
     <!-- Each row shows its validation result and any problems. -->
-    <div class="table-responsive">
+    <div class="table-responsive" tabindex="0" role="region" aria-label="Import validation results 1">
         <table class="table table-striped table-bordered align-middle">
             <thead class="table-light">
                 <tr>

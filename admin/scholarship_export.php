@@ -16,8 +16,7 @@ require_once $projectRoot . '/includes/db.php';
 require_once $projectRoot . '/includes/security.php';
 require_once $projectRoot . '/includes/import_fields.php';
 
-// Restrict this administrative export to local development
-// until role-based authentication is implemented.
+// Restrict scholarship exports to authorized administrators.
 require_role('Administrator');
 
 $pdo = getDBConnection();
@@ -171,6 +170,19 @@ function exportYesNo(mixed $value): string
     return (int) $value === 1 ? 'Yes' : 'No';
 }
 
+// Neutralize cells that spreadsheet programs could interpret as formulas.
+function safeSpreadsheetCell(mixed $value): string
+{
+    $text = (string) ($value ?? '');
+
+    if (preg_match('/^[\s\x00-\x1F]*[=+\-@]/u', $text) ||
+        preg_match('/^[\t\r\n]/', $text)) {
+        return "'" . $text;
+    }
+
+    return $text;
+}
+
 // Download the generated CSV directly in the browser.
 header('Content-Type: text/csv; charset=UTF-8');
 header(
@@ -236,7 +248,13 @@ foreach ($scholarships as $scholarship) {
         exportValue($scholarship['notes'])
     ];
 
-    fputcsv($output, $row, ',', '"', '');
+    fputcsv(
+        $output,
+        array_map('safeSpreadsheetCell', $row),
+        ',',
+        '"',
+        ''
+    );
 }
 
 fclose($output);
