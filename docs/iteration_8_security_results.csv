@@ -1,0 +1,92 @@
+Test,Expected,Actual,Result
+Visitor /pages/student_profiles.php,302,302,PASS
+Visitor /pages/student_profile_form.php,302,302,PASS
+Visitor /pages/my_matches.php,302,302,PASS
+Visitor /pages/saved_scholarships.php,302,302,PASS
+Visitor /pages/upcoming_deadlines.php,302,302,PASS
+Visitor parent dashboard,302,302,PASS
+Visitor public search,200,200,PASS
+Student /pages/student_profiles.php,200,200,PASS
+Student /pages/student_profile_form.php (redirect to owned profile verified),302,302,PASS
+Student /pages/my_matches.php,200,200,PASS
+Student /pages/saved_scholarships.php,200,200,PASS
+Student /pages/upcoming_deadlines.php,200,200,PASS
+Student parent dashboard,403,403,PASS
+Student public search,200,200,PASS
+Parent /pages/student_profiles.php,200,200,PASS
+Parent /pages/student_profile_form.php,200,200,PASS
+Parent /pages/my_matches.php,200,200,PASS
+Parent /pages/saved_scholarships.php,200,200,PASS
+Parent /pages/upcoming_deadlines.php,200,200,PASS
+Parent parent dashboard,200,200,PASS
+Parent public search,200,200,PASS
+Administrator /pages/student_profiles.php,403,403,PASS
+Administrator /pages/student_profile_form.php,403,403,PASS
+Administrator /pages/my_matches.php,403,403,PASS
+Administrator /pages/saved_scholarships.php,403,403,PASS
+Administrator /pages/upcoming_deadlines.php,403,403,PASS
+Administrator parent dashboard,403,403,PASS
+Administrator public search,200,200,PASS
+Super-admin /pages/student_profiles.php,403,403,PASS
+Super-admin /pages/student_profile_form.php,403,403,PASS
+Super-admin /pages/my_matches.php,403,403,PASS
+Super-admin /pages/saved_scholarships.php,403,403,PASS
+Super-admin /pages/upcoming_deadlines.php,403,403,PASS
+Super-admin parent dashboard,403,403,PASS
+Super-admin public search,200,200,PASS
+Student foreign profile 2 /pages/student_profile_form.php?id=,404,404,PASS
+Student foreign profile 2 /pages/my_matches.php?profile_id=,404,404,PASS
+Student foreign profile 2 /pages/saved_scholarships.php?profile_id=,404,404,PASS
+Student foreign profile 2 /pages/upcoming_deadlines.php?profile_id=,404,404,PASS
+Student foreign profile 3 /pages/student_profile_form.php?id=,404,404,PASS
+Student foreign profile 3 /pages/my_matches.php?profile_id=,404,404,PASS
+Student foreign profile 3 /pages/saved_scholarships.php?profile_id=,404,404,PASS
+Student foreign profile 3 /pages/upcoming_deadlines.php?profile_id=,404,404,PASS
+Parent foreign profile 1 /pages/student_profile_form.php?id=,404,404,PASS
+Parent foreign profile 1 /pages/my_matches.php?profile_id=,404,404,PASS
+Parent foreign profile 1 /pages/saved_scholarships.php?profile_id=,404,404,PASS
+Parent foreign profile 1 /pages/upcoming_deadlines.php?profile_id=,404,404,PASS
+Student foreign bookmark save,404,404,PASS
+Student foreign bookmark unsave,404,404,PASS
+Student foreign status update,404,404,PASS
+Student foreign profile edit,404,404,PASS
+Student foreign profile delete,403,403,PASS
+Parent foreign bookmark save,404,404,PASS
+Parent foreign bookmark unsave,404,404,PASS
+Parent foreign status update,404,404,PASS
+Parent foreign profile edit,404,404,PASS
+Parent foreign profile delete,404,404,PASS
+Visitor restricted AJAX /pages/scholarship_bookmark.php,401,401,PASS
+Visitor restricted AJAX /pages/scholarship_status.php,401,401,PASS
+Administrator restricted AJAX /pages/scholarship_bookmark.php,403,403,PASS
+Administrator restricted AJAX /pages/scholarship_status.php,403,403,PASS
+Super-admin restricted AJAX /pages/scholarship_bookmark.php,403,403,PASS
+Super-admin restricted AJAX /pages/scholarship_status.php,403,403,PASS
+/pages/scholarship_bookmark.php invalid CSRF,403,403,PASS
+/pages/scholarship_bookmark.php invalid CSRF,403,403,PASS
+/pages/scholarship_status.php invalid CSRF,403,403,PASS
+/pages/scholarship_status.php invalid CSRF,403,403,PASS
+/pages/student_profile_save.php invalid CSRF,403,403,PASS
+/pages/student_profile_save.php invalid CSRF,403,403,PASS
+Invalid application status,400,400,PASS
+Invalid bookmark action,400,400,PASS
+/pages/scholarship_bookmark.php rejects GET,405,405,PASS
+/pages/scholarship_status.php rejects GET,405,405,PASS
+/pages/student_profile_save.php rejects GET,405,405,PASS
+Student deadline range 30,200,200,PASS
+Student deadline range 60,200,200,PASS
+Student deadline range 90,200,200,PASS
+Student invalid deadline range,400,400,PASS
+Parent deadline range 30,200,200,PASS
+Parent deadline range 60,200,200,PASS
+Parent deadline range 90,200,200,PASS
+Parent invalid deadline range,400,400,PASS
+Dashboard contains Test Child One,True,True,PASS
+Dashboard contains Test Child Two,True,True,PASS
+Dashboard contains DECA IBM SkillsBuild Scholarship,True,True,PASS
+Dashboard contains BigFuture Scholarships,True,True,PASS
+Dashboard excludes unrelated student scholarship,True,True,PASS
+student_profiles unchanged,True,True,PASS
+profile_interests unchanged,True,True,PASS
+saved_scholarships unchanged,True,True,PASS
+scholarships unchanged,True,True,PASS
