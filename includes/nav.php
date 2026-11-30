@@ -133,6 +133,24 @@ $currentPath = parse_url(
                                 </a>
                             </li>
 
+                            <li>
+                                <a class="dropdown-item"
+                                   href="/pages/upcoming_deadlines.php">
+                                    Upcoming Deadlines
+                                </a>
+                            </li>
+
+                            <?php if ($navRole === 'Parent'): ?>
+
+                                <li>
+                                    <a class="dropdown-item"
+                                       href="/pages/parent_dashboard.php">
+                                        Parent Dashboard
+                                    </a>
+                                </li>
+
+                            <?php endif; ?>
+
                         </ul>
 
                     </li>
