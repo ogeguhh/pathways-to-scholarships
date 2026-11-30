@@ -79,13 +79,13 @@ try {
 
     $archive = $pdo->prepare(
         'UPDATE scholarships
-         SET status = ?
+         SET status = ?, updated_by = ?
          WHERE scholarship_id = ?'
     );
 
     $verify = $pdo->prepare(
         'UPDATE scholarships
-         SET verification_date = CURRENT_DATE()
+         SET verification_date = CURRENT_DATE(), updated_by = ?
          WHERE scholarship_id = ?'
     );
 
@@ -122,9 +122,9 @@ try {
         $id = (int) $scholarship['scholarship_id'];
 
         if ($action === 'archive') {
-            $archive->execute(['archived', $id]);
+            $archive->execute(['archived', current_user_id(), $id]);
         } else {
-            $verify->execute([$id]);
+            $verify->execute([current_user_id(), $id]);
         }
 
         $details = [
