@@ -68,8 +68,8 @@ function stageScholarshipCSV(string $filePath, string $originalFilename): int
 
         $batchStmt = $pdo->prepare(
             'INSERT INTO import_batches
-             (file_name, contributing_student, batch_status, total_rows)
-             VALUES (:file_name, :student, :status, :total_rows)'
+             (file_name, contributing_student, batch_status, total_rows, uploaded_by)
+             VALUES (:file_name, :student, :status, :total_rows, :uploaded_by)'
         );
 
         $batchStmt->execute([
@@ -77,6 +77,7 @@ function stageScholarshipCSV(string $filePath, string $originalFilename): int
             ':student' => $student,
             ':status' => 'staged',
             ':total_rows' => count($rows),
+            ':uploaded_by' => current_user_id(),
         ]);
 
         $batchId = (int) $pdo->lastInsertId();
@@ -319,10 +320,12 @@ function commitScholarshipBatch(int $batchId): int
                 other_eligibility,
                 verification_date,
                 notes,
-                contributing_student
+                contributing_student,
+                created_by,
+                updated_by
              ) VALUES (
                 ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+                ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
              )'
         );
 
@@ -437,6 +440,9 @@ function commitScholarshipBatch(int $batchId): int
                 $data['Verification date_date'],
                 importPreservedNotes($data),
                 $batch['contributing_student'],
+                // Record the administrator committing the scholarship.
+                current_user_id(),
+                current_user_id(),
             ]);
 
             $scholarshipId = (int) $pdo->lastInsertId();
