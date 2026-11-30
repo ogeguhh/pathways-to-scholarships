@@ -16,8 +16,7 @@ require_once $projectRoot . '/includes/db.php';
 require_once $projectRoot . '/includes/security.php';
 require_once $projectRoot . '/includes/import_fields.php';
 
-// Restrict this administrative export to local development
-// until role-based authentication is implemented.
+// Restrict scholarship exports to authorized administrators.
 require_role('Administrator');
 
 $pdo = getDBConnection();

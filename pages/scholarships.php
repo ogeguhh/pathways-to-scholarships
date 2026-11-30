@@ -419,7 +419,7 @@ require_once $projectRoot . '/includes/nav.php';
                    class="form-control"
                    min="0"
                    step="0.01"
-                   value="<?= e((string) ($_GET['award_min'] ?? '')) ?>">
+                   value="<?= e(is_string($_GET['award_min'] ?? null) ? $_GET['award_min'] : '') ?>">
         </div>
 
         <div class="col-md-6">
@@ -432,7 +432,7 @@ require_once $projectRoot . '/includes/nav.php';
                    class="form-control"
                    min="0"
                    step="0.01"
-                   value="<?= e((string) ($_GET['award_max'] ?? '')) ?>">
+                   value="<?= e(is_string($_GET['award_max'] ?? null) ? $_GET['award_max'] : '') ?>">
         </div>
 
         <div class="col-md-6">
@@ -443,7 +443,7 @@ require_once $projectRoot . '/includes/nav.php';
                    name="deadline_from"
                    id="deadline_from"
                    class="form-control"
-                   value="<?= e((string) ($_GET['deadline_from'] ?? '')) ?>">
+                   value="<?= e(is_string($_GET['deadline_from'] ?? null) ? $_GET['deadline_from'] : '') ?>">
         </div>
 
         <div class="col-md-6">
@@ -454,7 +454,7 @@ require_once $projectRoot . '/includes/nav.php';
                    name="deadline_to"
                    id="deadline_to"
                    class="form-control"
-                   value="<?= e((string) ($_GET['deadline_to'] ?? '')) ?>">
+                   value="<?= e(is_string($_GET['deadline_to'] ?? null) ? $_GET['deadline_to'] : '') ?>">
         </div>
 
         <div class="col-md-4">

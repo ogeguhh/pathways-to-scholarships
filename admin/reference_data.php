@@ -20,7 +20,12 @@ $pageTitle = 'Reference Data | Pathways to Scholarships';
 // Retrieve the approved reference table definitions.
 $definitions = referenceDefinitions();
 
-$table = (string) ($_GET['table'] ?? 'states');
+$table = $_GET['table'] ?? 'states';
+
+if (!is_string($table)) {
+    http_response_code(400);
+    exit('Invalid reference data table.');
+}
 
 // Reject unauthorized table names.
 if (!isset($definitions[$table])) {
