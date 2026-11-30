@@ -86,14 +86,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     continue;
                 }
 
-                $sample = fread($handle, 4096);
+                $sample = stream_get_contents($handle, $maxFileSize + 1);
                 rewind($handle);
                 $header = fgetcsv($handle, 0, ',', '"', '');
                 fclose($handle);
 
                 if (
                     $sample === false ||
-                    str_contains($sample, "\0") ||
+                    strlen($sample) > $maxFileSize ||
+                    !mb_check_encoding($sample, 'UTF-8') ||
+                    preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', $sample) ||
+                    str_contains($sample, '<?') ||
                     $header === false ||
                     !in_array(count($header), [29, 30], true)
                 ) {

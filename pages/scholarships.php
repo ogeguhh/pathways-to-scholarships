@@ -9,15 +9,12 @@ declare(strict_types=1);
  * and field of study. AJAX will be added later.
  */
 
-// Sessions let us recognize a previously logged search.
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
-
 $projectRoot = dirname(__DIR__);
 
 require_once $projectRoot . '/includes/db.php';
 require_once $projectRoot . '/includes/security.php';
+
+ensure_session();
 
 $pageTitle = 'Scholarship Search | Pathways to Scholarships';
 
@@ -39,7 +36,8 @@ $gradeId = $gradeId ?: null;
 $fieldId = $fieldId ?: null;
 
 // Read an optional keyword from the search form.
-$keyword = trim((string) ($_GET['keyword'] ?? ''));
+$rawKeyword = $_GET['keyword'] ?? '';
+$keyword = is_string($rawKeyword) ? trim($rawKeyword) : '';
 $keyword = mb_substr($keyword, 0, 150);
 
 // Read the additional filters and validate their values.
@@ -668,12 +666,16 @@ require_once $projectRoot . '/includes/nav.php';
                                     View Details
                                 </a>
 
-                                <a href="<?= e($scholarship['official_url']) ?>"
+                                <?php if (isSafeExternalUrl($scholarship['official_url'])): ?>
+<a href="<?= e($scholarship['official_url']) ?>"
                                    class="btn btn-outline-primary"
                                    target="_blank"
                                    rel="noopener noreferrer">
                                     Official Website
                                 </a>
+<?php else: ?>
+<span class="text-muted small">Official link unavailable</span>
+<?php endif; ?>
     <?php renderBookmark(
         $bookmarkData,
         (int) $scholarship['scholarship_id']
@@ -752,12 +754,16 @@ require_once $projectRoot . '/includes/nav.php';
                                             View Details
                                         </a>
 
-                                        <a href="<?= e($scholarship['official_url']) ?>"
+                                        <?php if (isSafeExternalUrl($scholarship['official_url'])): ?>
+<a href="<?= e($scholarship['official_url']) ?>"
                                            class="btn btn-sm btn-outline-primary"
                                            target="_blank"
                                            rel="noopener noreferrer">
                                             Official Website
                                         </a>
+<?php else: ?>
+<span class="text-muted small">Official link unavailable</span>
+<?php endif; ?>
     <?php renderBookmark(
         $bookmarkData,
         (int) $scholarship['scholarship_id']
