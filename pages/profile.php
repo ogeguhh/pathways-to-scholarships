@@ -314,7 +314,7 @@ require_once $projectRoot . '/includes/nav.php';
                                 type="text"
                                 class="form-control"
                                 value="<?= e($user['role_name']) ?>"
-                                readonly
+                                readonly aria-label="Account Role"
                             >
 
                         </div>
@@ -329,7 +329,7 @@ require_once $projectRoot . '/includes/nav.php';
                                 type="text"
                                 class="form-control"
                                 value="<?= e(ucfirst($user['account_status'])) ?>"
-                                readonly
+                                readonly aria-label="Account Status"
                             >
 
                         </div>
