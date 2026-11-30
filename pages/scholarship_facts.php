@@ -88,10 +88,9 @@ $pageTitle = 'Scholarship Facts | Pathways to Scholarships';
 
 require_once $projectRoot . '/includes/header.php';
 require_once $projectRoot . '/includes/nav.php';
-require_once $projectRoot . '/includes/dev_banner.php';
 ?>
 
-<main class="container py-5">
+<main id="main-content" class="container py-5" tabindex="-1">
     <h1 class="mb-3">Scholarship Facts</h1>
 
     <p class="lead">
@@ -123,24 +122,40 @@ require_once $projectRoot . '/includes/dev_banner.php';
     </div>
 
     <section class="mb-5">
-        <h2 class="h4">Top States by Scholarship Coverage</h2>
+        <h2 class="h4" id="stateChartTitle">Top States by Scholarship Coverage</h2>
         <p class="text-muted">
             Active state/local scholarships by state.
         </p>
 
         <div style="height: 350px;">
-            <canvas id="stateChart"></canvas>
+            <p class="visually-hidden" id="stateChartData">
+                <?php foreach ($stateCoverage as $state): ?>
+                    <?= e($state['state_name']) ?>:
+                    <?= (int) $state['scholarship_count'] ?> scholarships.
+                <?php endforeach; ?>
+            </p>
+            <canvas id="stateChart" role="img"
+                    aria-labelledby="stateChartTitle"
+                    aria-describedby="stateChartData"></canvas>
         </div>
     </section>
 
     <section class="mb-5">
-        <h2 class="h4">National Scholarships by Theme</h2>
+        <h2 class="h4" id="themeChartTitle">National Scholarships by Theme</h2>
         <p class="text-muted">
             Active national scholarships grouped by theme.
         </p>
 
         <div style="height: 350px;">
-            <canvas id="themeChart"></canvas>
+            <p class="visually-hidden" id="themeChartData">
+                <?php foreach ($themeCoverage as $theme): ?>
+                    <?= e($theme['theme_name']) ?>:
+                    <?= (int) $theme['scholarship_count'] ?> scholarships.
+                <?php endforeach; ?>
+            </p>
+            <canvas id="themeChart" role="img"
+                    aria-labelledby="themeChartTitle"
+                    aria-describedby="themeChartData"></canvas>
         </div>
     </section>
 </main>

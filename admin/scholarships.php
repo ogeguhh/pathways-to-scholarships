@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once dirname(__DIR__) . '/includes/admin_auth.php';
 
 /*
  * Pathways to Scholarships
@@ -14,15 +15,6 @@ $projectRoot = dirname(__DIR__);
 require_once $projectRoot . '/includes/db.php';
 require_once $projectRoot . '/includes/security.php';
 require_once $projectRoot . '/includes/config.php';
-
-// Restrict admin access to local development until Iteration 7.
-$remoteAddress = $_SERVER['REMOTE_ADDR'] ?? '';
-
-if (!APP_DEBUG ||
-    !in_array($remoteAddress, ['127.0.0.1', '::1'], true)) {
-    http_response_code(403);
-    exit('Access denied.');
-}
 
 // Start the session before HTML output so the browser
 // receives the session cookie used for CSRF protection.
@@ -63,10 +55,9 @@ $pageTitle = 'Manage Scholarships | Pathways to Scholarships';
 
 require_once $projectRoot . '/includes/header.php';
 require_once $projectRoot . '/includes/nav.php';
-require_once $projectRoot . '/includes/dev_banner.php';
 ?>
 
-<main class="container py-5">
+<main id="main-content" class="container py-5" tabindex="-1">
 
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h1 class="mb-0">Manage Scholarships</h1>

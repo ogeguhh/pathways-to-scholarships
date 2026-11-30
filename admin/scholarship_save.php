@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once dirname(__DIR__) . '/includes/admin_auth.php';
 
 /*
  * Pathways to Scholarships
@@ -15,16 +16,6 @@ require_once $projectRoot . '/includes/db.php';
 require_once $projectRoot . '/includes/security.php';
 require_once $projectRoot . '/includes/config.php';
 require_once $projectRoot . '/includes/import_validator.php';
-
-// Authentication is scheduled for Iteration 7.
-// Until then, allow administration only on the local server.
-$remoteAddress = $_SERVER['REMOTE_ADDR'] ?? '';
-
-if (!APP_DEBUG ||
-    !in_array($remoteAddress, ['127.0.0.1', '::1'], true)) {
-    http_response_code(403);
-    exit('Access denied.');
-}
 
 // Saving requires a POST request and a valid CSRF token.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -478,7 +469,7 @@ try {
     }
 
     // Record the administrative action.
-    // user_id is NULL until Iteration 7 authentication exists.
+    // Attribute the record change to the signed-in administrator.
     $audit = $pdo->prepare(
         'INSERT INTO audit_log
             (user_id, action, entity_type, entity_id, details)

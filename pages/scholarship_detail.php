@@ -13,6 +13,7 @@ $projectRoot = dirname(__DIR__);
 
 require_once $projectRoot . '/includes/db.php';
 require_once $projectRoot . '/includes/security.php';
+require_once $projectRoot . '/includes/family.php';
 
 $id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 
@@ -22,6 +23,49 @@ if (!$id || $id < 1) {
 }
 
 $pdo = getDBConnection();
+$userId = current_user_id();
+$userRole = current_user_role();
+$profiles = [];
+$selectedProfile = null;
+$selectedProfileId = null;
+$profileSelectionMessage = '';
+
+if (
+    $userId !== null &&
+    in_array($userRole, ['Student', 'Parent'], true)
+) {
+    $profiles = getUserProfiles($pdo, $userId);
+    $profileParameter = $_GET['profile_id'] ?? null;
+
+    if ($profileParameter === null || $profileParameter === '') {
+        if ($profiles !== []) {
+            $selectedProfile = $profiles[0];
+            $selectedProfileId = (int) $selectedProfile['profile_id'];
+        }
+    } else {
+        $profileParameter = filter_var(
+            $profileParameter,
+            FILTER_VALIDATE_INT
+        );
+
+        if ($profileParameter === false || $profileParameter < 1) {
+            $profileSelectionMessage = 'Choose one of your profiles.';
+        } else {
+            $selectedProfile = getOwnedProfile(
+                $pdo,
+                $userId,
+                $profileParameter
+            );
+
+            if ($selectedProfile === null) {
+                $profileSelectionMessage =
+                    'That profile is not available to your account.';
+            } else {
+                $selectedProfileId = (int) $selectedProfile['profile_id'];
+            }
+        }
+    }
+}
 
 // Only active scholarships are visible to public visitors.
 $stmt = $pdo->prepare(
@@ -29,16 +73,21 @@ $stmt = $pdo->prepare(
         s.*,
         p.provider_name,
         st.state_name,
-        nt.theme_name
+        nt.theme_name,
+        CASE WHEN saved.scholarship_id IS NULL
+             THEN 0 ELSE 1 END AS is_saved
      FROM scholarships s
      JOIN providers p ON p.provider_id = s.provider_id
      LEFT JOIN states st ON st.state_id = s.state_id
      LEFT JOIN national_themes nt ON nt.theme_id = s.theme_id
+     LEFT JOIN saved_scholarships saved
+       ON saved.scholarship_id = s.scholarship_id
+      AND saved.profile_id = ?
      WHERE s.scholarship_id = ?
        AND s.status = ?'
 );
 
-$stmt->execute([$id, 'active']);
+$stmt->execute([$selectedProfileId ?? 0, $id, 'active']);
 $scholarship = $stmt->fetch();
 
 if (!$scholarship) {
@@ -89,10 +138,9 @@ $pageTitle = $scholarship['scholarship_name']
 
 require_once $projectRoot . '/includes/header.php';
 require_once $projectRoot . '/includes/nav.php';
-require_once $projectRoot . '/includes/dev_banner.php';
 ?>
 
-<main class="container py-5">
+<main id="main-content" class="container py-5" tabindex="-1">
 
     <h1 class="mb-3">
         <?= e($scholarship['scholarship_name']) ?>
@@ -124,6 +172,62 @@ require_once $projectRoot . '/includes/dev_banner.php';
             </a>
         <?php endif; ?>
     </div>
+
+    <?php if ($userId !== null && in_array($userRole, ['Student', 'Parent'], true)): ?>
+        <?php if ($profiles === []): ?>
+            <p>
+                <a href="/pages/profiles.php">Create a profile</a>
+                to save this scholarship.
+            </p>
+        <?php else: ?>
+            <?php if ($profileSelectionMessage !== ''): ?>
+                <div class="alert alert-warning" role="status">
+                    <?= e($profileSelectionMessage) ?>
+                </div>
+            <?php endif; ?>
+
+            <form method="get" class="row g-2 align-items-end mb-3">
+                <input type="hidden" name="id" value="<?= $id ?>">
+                <div class="col-md-6">
+                    <label for="profile_id" class="form-label">
+                        Save for profile
+                    </label>
+                    <select id="profile_id" name="profile_id"
+                            class="form-select" required>
+                        <option value="">Select a profile</option>
+                        <?php foreach ($profiles as $profileOption): ?>
+                            <option value="<?= (int) $profileOption['profile_id'] ?>"
+                                <?= $selectedProfileId === (int) $profileOption['profile_id']
+                                    ? 'selected' : '' ?>>
+                                <?= e($profileOption['student_name'] ?: 'Student') ?>
+                                — Grade <?= (int) $profileOption['grade_number'] ?>,
+                                <?= e($profileOption['state_name']) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="col-auto">
+                    <button class="btn btn-outline-secondary" type="submit">
+                        Select Profile
+                    </button>
+                </div>
+            </form>
+
+            <?php if ($selectedProfile !== null): ?>
+                <?php renderScholarshipSaveControl(
+                    (int) $scholarship['scholarship_id'],
+                    $selectedProfileId,
+                    (bool) $scholarship['is_saved'],
+                    csrf_token()
+                ); ?>
+            <?php endif; ?>
+        <?php endif; ?>
+    <?php else: ?>
+        <p>
+            <a href="/pages/login.php">Sign in</a>
+            to save this scholarship to a profile.
+        </p>
+    <?php endif; ?>
 
     <h2 class="h4">Scholarship Information</h2>
 
@@ -200,4 +304,5 @@ require_once $projectRoot . '/includes/dev_banner.php';
 
 </main>
 
+<script src="/assets/js/scholarship_saves.js"></script>
 <?php require_once $projectRoot . '/includes/footer.php'; ?>

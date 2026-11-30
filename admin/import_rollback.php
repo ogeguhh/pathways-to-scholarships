@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once dirname(__DIR__) . '/includes/admin_auth.php';
 
 /*
  * Iteration 3 — Roll back a previously committed import batch.
@@ -12,16 +13,6 @@ require_once $projectRoot . '/includes/db.php';
 require_once $projectRoot . '/includes/security.php';
 require_once $projectRoot . '/includes/config.php';
 require_once $projectRoot . '/includes/import_service.php';
-
-// Temporary development-only access control.
-// Replace with administrator authentication in Iteration 7.
-$remoteAddress = $_SERVER['REMOTE_ADDR'] ?? '';
-
-if (!APP_DEBUG ||
-    !in_array($remoteAddress, ['127.0.0.1', '::1'], true)) {
-    http_response_code(403);
-    exit('Access denied.');
-}
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);

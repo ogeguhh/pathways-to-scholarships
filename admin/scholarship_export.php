@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once dirname(__DIR__) . '/includes/admin_auth.php';
 
 /*
  * Pathways to Scholarships
@@ -15,16 +16,7 @@ require_once $projectRoot . '/includes/config.php';
 require_once $projectRoot . '/includes/db.php';
 require_once $projectRoot . '/includes/security.php';
 require_once $projectRoot . '/includes/import_fields.php';
-
-// Restrict this administrative export to local development
-// until role-based authentication is implemented.
-$remoteAddress = $_SERVER['REMOTE_ADDR'] ?? '';
-
-if (!APP_DEBUG ||
-    !in_array($remoteAddress, ['127.0.0.1', '::1'], true)) {
-    http_response_code(403);
-    exit('Access denied.');
-}
+require_once $projectRoot . '/includes/csv_export.php';
 
 $pdo = getDBConnection();
 
@@ -115,7 +107,9 @@ function exportRelatedValues(
     $stmt = $pdo->prepare($sql);
     $stmt->execute([$scholarshipId]);
 
-    return implode('; ', $stmt->fetchAll(PDO::FETCH_COLUMN));
+    return csvSafeCell(
+        implode('; ', $stmt->fetchAll(PDO::FETCH_COLUMN))
+    );
 }
 
 $gradeSql = "
@@ -142,12 +136,6 @@ $fieldSql = "
     ORDER BY f.field_name
 ";
 
-// Return an empty cell for unavailable optional values.
-function exportValue(mixed $value): string
-{
-    return $value === null ? '' : (string) $value;
-}
-
 // Write one award value when the minimum and maximum match.
 // Otherwise represent the recorded award range.
 function exportAward(mixed $minimum, mixed $maximum): string
@@ -157,14 +145,14 @@ function exportAward(mixed $minimum, mixed $maximum): string
     }
 
     if ($minimum === null) {
-        return exportValue($maximum);
+        return csvSafeCell($maximum);
     }
 
     if ($maximum === null || (float) $minimum === (float) $maximum) {
-        return exportValue($minimum);
+        return csvSafeCell($minimum);
     }
 
-    return exportValue($minimum) . '-' . exportValue($maximum);
+    return csvSafeCell($minimum) . '-' . csvSafeCell($maximum);
 }
 
 // Format the Yes/No columns stored as tiny integers.
@@ -205,41 +193,41 @@ foreach ($scholarships as $scholarship) {
     $fields = exportRelatedValues($pdo, $fieldSql, $id);
 
     $row = [
-        exportValue($scholarship['scholarship_name']),
-        exportValue($scholarship['provider_name']),
-        exportValue($scholarship['provider_type']),
-        exportValue($scholarship['official_url']),
-        exportValue($scholarship['discovery_source']),
-        exportValue($scholarship['state_name'] ?? (
+        csvSafeCell($scholarship['scholarship_name']),
+        csvSafeCell($scholarship['provider_name']),
+        csvSafeCell($scholarship['provider_type']),
+        csvSafeCell($scholarship['official_url']),
+        csvSafeCell($scholarship['discovery_source']),
+        csvSafeCell($scholarship['state_name'] ?? (
             $scholarship['national_or_state_local'] === 'National'
                 ? 'National' : ''
         )),
-        exportValue($scholarship['national_or_state_local']),
+        csvSafeCell($scholarship['national_or_state_local']),
         $grades,
-        exportValue($scholarship['school_level']),
+        csvSafeCell($scholarship['school_level']),
         $categories,
         $fields,
         exportAward(
             $scholarship['award_amount_min'],
             $scholarship['award_amount_max']
         ),
-        exportValue($scholarship['number_of_awards']),
-        exportValue($scholarship['renewable']),
-        exportValue($scholarship['maximum_potential_value']),
-        exportValue($scholarship['application_open_date']),
-        exportValue($scholarship['application_deadline']),
-        exportValue($scholarship['residency_requirement']),
-        exportValue($scholarship['minimum_gpa']),
-        exportValue($scholarship['financial_need_required']),
-        exportValue($scholarship['essay_required']),
-        exportValue($scholarship['recommendation_required']),
-        exportValue($scholarship['transcript_test_required']),
-        exportValue($scholarship['community_service_required']),
-        exportValue($scholarship['leadership_required']),
-        exportValue($scholarship['other_eligibility']),
-        exportValue($scholarship['application_method']),
-        exportValue($scholarship['verification_date']),
-        exportValue($scholarship['notes'])
+        csvSafeCell($scholarship['number_of_awards']),
+        csvSafeCell($scholarship['renewable']),
+        csvSafeCell($scholarship['maximum_potential_value']),
+        csvSafeCell($scholarship['application_open_date']),
+        csvSafeCell($scholarship['application_deadline']),
+        csvSafeCell($scholarship['residency_requirement']),
+        csvSafeCell($scholarship['minimum_gpa']),
+        csvSafeCell($scholarship['financial_need_required']),
+        csvSafeCell($scholarship['essay_required']),
+        csvSafeCell($scholarship['recommendation_required']),
+        csvSafeCell($scholarship['transcript_test_required']),
+        csvSafeCell($scholarship['community_service_required']),
+        csvSafeCell($scholarship['leadership_required']),
+        csvSafeCell($scholarship['other_eligibility']),
+        csvSafeCell($scholarship['application_method']),
+        csvSafeCell($scholarship['verification_date']),
+        csvSafeCell($scholarship['notes'])
     ];
 
     fputcsv($output, $row, ',', '"', '');

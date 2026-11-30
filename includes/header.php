@@ -23,3 +23,4 @@ $pageTitle = $pageTitle ?? 'Pathways to Scholarships';
     <link rel="stylesheet" href="/assets/css/style.css">
 </head>
 <body>
+<a class="skip-link" href="#main-content">Skip to main content</a>

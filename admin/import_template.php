@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once dirname(__DIR__) . '/includes/admin_auth.php';
 
 /*
  * Pathways to Scholarships
@@ -13,15 +14,6 @@ $projectRoot = dirname(__DIR__);
 
 require_once $projectRoot . '/includes/config.php';
 require_once $projectRoot . '/includes/import_fields.php';
-
-// Temporary development-only restriction.
-$remoteAddress = $_SERVER['REMOTE_ADDR'] ?? '';
-
-if (!APP_DEBUG ||
-    !in_array($remoteAddress, ['127.0.0.1', '::1'], true)) {
-    http_response_code(403);
-    exit('Access denied.');
-}
 
 // Tell the browser to download a CSV file.
 header('Content-Type: text/csv; charset=UTF-8');

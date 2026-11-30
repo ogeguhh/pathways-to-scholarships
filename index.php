@@ -42,7 +42,6 @@ $pageTitle = 'Home | Pathways to Scholarships';
 // Load reusable page components.
 require_once __DIR__ . '/includes/header.php';
 require_once __DIR__ . '/includes/nav.php';
-require_once __DIR__ . '/includes/dev_banner.php';
 ?>
 
 <!-- Homepage introduction -->
@@ -57,7 +56,7 @@ require_once __DIR__ . '/includes/dev_banner.php';
     </div>
 </header>
 
-<main>
+<main id="main-content" tabindex="-1">
     <!-- Homepage quick search connected to Iteration 5. -->
     <section id="search" class="container py-5">
         <h2 class="h3 text-center mb-4">Search Scholarships</h2>

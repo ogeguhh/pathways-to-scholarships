@@ -1,12 +1,13 @@
 <?php
 declare(strict_types=1);
+require_once dirname(__DIR__) . '/includes/admin_auth.php';
 
 /*
  * Pathways to Scholarships
  * Iteration 3 — Import Validation Report
  *
  * Displays staged scholarship records and validation results.
- * Administrative access is restricted to local development.
+ * Administrative access requires an authenticated role.
  */
 
 $projectRoot = dirname(__DIR__);
@@ -14,16 +15,6 @@ $projectRoot = dirname(__DIR__);
 require_once $projectRoot . '/includes/db.php';
 require_once $projectRoot . '/includes/security.php';
 require_once $projectRoot . '/includes/config.php';
-
-// Until authentication is implemented, only allow local requests.
-// This is a temporary development restriction, not production security.
-$remoteAddress = $_SERVER['REMOTE_ADDR'] ?? '';
-
-if (!APP_DEBUG ||
-    !in_array($remoteAddress, ['127.0.0.1', '::1'], true)) {
-    http_response_code(403);
-    exit('Access denied.');
-}
 
 // Require a valid numeric batch ID.
 $batchId = filter_input(INPUT_GET, 'batch_id', FILTER_VALIDATE_INT);
@@ -69,10 +60,9 @@ $pageTitle = 'Import Validation | Pathways to Scholarships';
 
 require_once $projectRoot . '/includes/header.php';
 require_once $projectRoot . '/includes/nav.php';
-require_once $projectRoot . '/includes/dev_banner.php';
 ?>
 
-<main class="container py-5">
+<main id="main-content" class="container py-5" tabindex="-1">
 
     <h1 class="mb-3">Import Validation Report</h1>
 
@@ -102,7 +92,7 @@ require_once $projectRoot . '/includes/dev_banner.php';
         </div>
     </div>
 
-    <!-- Commit and rollback controls for local development. -->
+    <!-- Commit and rollback controls for administrators. -->
     <?php if (
         $batch['batch_status'] === 'validated' &&
         ((int) $batch['ready_rows'] + (int) $batch['warning_rows']) > 0
