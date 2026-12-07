@@ -92,9 +92,9 @@ function stageScholarshipCSV(string $filePath, string $originalFilename): int
              FROM import_staging_rows sr
              JOIN import_batches ib
                ON ib.import_batch_id = sr.import_batch_id
-             WHERE JSON_UNQUOTE(
-                 JSON_EXTRACT(sr.cleaned_data, "$.normalized_url")
-             ) COLLATE utf8mb4_bin = :url
+            WHERE BINARY JSON_UNQUOTE(
+             JSON_EXTRACT(sr.cleaned_data, "$.normalized_url")
+            ) = BINARY :url
                AND BINARY LOWER(TRIM(JSON_UNQUOTE(
                    JSON_EXTRACT(sr.cleaned_data, \'$."Scholarship name"\')
                ))) = BINARY LOWER(TRIM(:name))

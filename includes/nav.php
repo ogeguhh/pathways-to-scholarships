@@ -1,17 +1,18 @@
+
 <?php
 // Pathways to Scholarships
-// Iteration 7: Role-Based Navigation
+// Iteration 10 - Professional Role-Based Navigation
 
 require_once __DIR__ . '/security.php';
 
-// Retrieve the authenticated user's current information.
+// Retrieve authenticated user information.
 $navUser = current_user();
 
 $navRole = $navUser['role_name'] ?? 'Visitor';
 
 $navLoggedIn = $navUser !== null;
 
-// Administrators and Super-admins share administrative permissions.
+// Administrative permissions.
 $navIsAdmin = in_array(
     $navRole,
     ['Administrator', 'Super-admin'],
@@ -23,27 +24,51 @@ $navIsSuperAdmin = $navRole === 'Super-admin';
 $navMustChangePassword =
     (bool) ($navUser['must_change_password'] ?? false);
 
+// Preserve mandatory password-change restrictions.
 if ($navMustChangePassword) {
     $navIsAdmin = false;
     $navIsSuperAdmin = false;
 }
 
-// Identify the current URL to highlight the correct navigation link.
+// Identify the current page.
 $currentPath = parse_url(
     $_SERVER['REQUEST_URI'] ?? '/',
     PHP_URL_PATH
 );
 ?>
 
-<nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+<nav class="navbar navbar-expand-xl navbar-dark bg-primary"
+     aria-label="Main navigation">
 
     <div class="container">
 
-        <a class="navbar-brand fw-bold" href="/">
-            Pathways to Scholarships
+        <!-- Website branding -->
+        <a class="navbar-brand d-flex align-items-center gap-2"
+           href="/">
+
+            <img
+                src="/assets/images/favicon.svg"
+                alt=""
+                width="46"
+                height="46"
+            >
+
+            <span class="lh-sm">
+
+                <span class="d-block text-white fw-bold">
+                    Pathways to
+                </span>
+
+                <span class="d-block fw-bold"
+                      style="color: #99f6e4;">
+                    Scholarships
+                </span>
+
+            </span>
+
         </a>
 
-        <!-- Responsive navigation button for smaller screens. -->
+        <!-- Mobile navigation -->
         <button
             class="navbar-toggler"
             type="button"
@@ -56,40 +81,62 @@ $currentPath = parse_url(
             <span class="navbar-toggler-icon"></span>
         </button>
 
-        <div class="collapse navbar-collapse" id="mainNavigation">
+        <div class="collapse navbar-collapse"
+             id="mainNavigation">
 
-            <ul class="navbar-nav ms-auto">
+            <ul class="navbar-nav ms-auto align-items-xl-center gap-xl-1">
 
-                <!-- Public links are available to every role. -->
+                <!-- PUBLIC NAVIGATION -->
 
                 <li class="nav-item">
                     <a class="nav-link <?= in_array($currentPath, ['/', '/index.php'], true) ? 'active' : '' ?>"
-                       href="/">
+                       href="/"
+                       <?= in_array($currentPath, ['/', '/index.php'], true) ? 'aria-current="page"' : '' ?>>
+
+                        <i class="bi bi-house-door me-1"
+                           aria-hidden="true"></i>
                         Home
+
                     </a>
                 </li>
 
                 <li class="nav-item">
                     <a class="nav-link <?= $currentPath === '/pages/scholarships.php' ? 'active' : '' ?>"
-                       href="/pages/scholarships.php">
+                       href="/pages/scholarships.php"
+                       <?= $currentPath === '/pages/scholarships.php' ? 'aria-current="page"' : '' ?>>
+
+                        <i class="bi bi-search me-1"
+                           aria-hidden="true"></i>
                         Search Scholarships
+
                     </a>
                 </li>
 
                 <li class="nav-item">
                     <a class="nav-link <?= $currentPath === '/pages/scholarship_facts.php' ? 'active' : '' ?>"
-                       href="/pages/scholarship_facts.php">
+                       href="/pages/scholarship_facts.php"
+                       <?= $currentPath === '/pages/scholarship_facts.php' ? 'aria-current="page"' : '' ?>>
+
+                        <i class="bi bi-bar-chart me-1"
+                           aria-hidden="true"></i>
                         Scholarship Facts
+
                     </a>
                 </li>
 
                 <li class="nav-item">
                     <a class="nav-link <?= $currentPath === '/pages/about.php' ? 'active' : '' ?>"
-                       href="/pages/about.php">
+                       href="/pages/about.php"
+                       <?= $currentPath === '/pages/about.php' ? 'aria-current="page"' : '' ?>>
+
+                        <i class="bi bi-info-circle me-1"
+                           aria-hidden="true"></i>
                         About
+
                     </a>
                 </li>
 
+                <!-- STUDENT AND PARENT NAVIGATION -->
 
                 <?php if (
                     in_array($navRole, ['Student', 'Parent'], true)
@@ -103,49 +150,85 @@ $currentPath = parse_url(
                            role="button"
                            data-bs-toggle="dropdown"
                            aria-expanded="false">
+
+                            <i class="bi bi-mortarboard me-1"
+                               aria-hidden="true"></i>
+
                             <?= $navRole === 'Parent'
                                 ? 'Family Scholarships'
                                 : 'My Scholarships' ?>
+
                         </a>
 
-                        <ul class="dropdown-menu">
+                        <ul class="dropdown-menu dropdown-menu-end">
+
+                            <li>
+                                <h6 class="dropdown-header">
+                                    Scholarship Tools
+                                </h6>
+                            </li>
 
                             <li>
                                 <a class="dropdown-item"
                                    href="/pages/student_profiles.php">
+
+                                    <i class="bi bi-person-vcard me-2"
+                                       aria-hidden="true"></i>
+
                                     <?= $navRole === 'Parent'
                                         ? 'Child Profiles'
                                         : 'Student Profile' ?>
+
                                 </a>
                             </li>
 
                             <li>
                                 <a class="dropdown-item"
                                    href="/pages/my_matches.php">
+
+                                    <i class="bi bi-bullseye me-2"
+                                       aria-hidden="true"></i>
                                     My Matches
+
                                 </a>
                             </li>
 
                             <li>
                                 <a class="dropdown-item"
                                    href="/pages/saved_scholarships.php">
+
+                                    <i class="bi bi-bookmark me-2"
+                                       aria-hidden="true"></i>
                                     Saved Scholarships
+
                                 </a>
                             </li>
 
                             <li>
                                 <a class="dropdown-item"
                                    href="/pages/upcoming_deadlines.php">
+
+                                    <i class="bi bi-calendar-event me-2"
+                                       aria-hidden="true"></i>
                                     Upcoming Deadlines
+
                                 </a>
                             </li>
 
                             <?php if ($navRole === 'Parent'): ?>
 
                                 <li>
+                                    <hr class="dropdown-divider">
+                                </li>
+
+                                <li>
                                     <a class="dropdown-item"
                                        href="/pages/parent_dashboard.php">
+
+                                        <i class="bi bi-people me-2"
+                                           aria-hidden="true"></i>
                                         Parent Dashboard
+
                                     </a>
                                 </li>
 
@@ -157,72 +240,116 @@ $currentPath = parse_url(
 
                 <?php endif; ?>
 
-                <!-- Administrative links are restricted by role. -->
+                <!-- ADMINISTRATOR NAVIGATION -->
 
                 <?php if ($navIsAdmin): ?>
 
                     <li class="nav-item dropdown">
 
-                        <a
-                            class="nav-link dropdown-toggle"
-                            href="#"
-                            role="button"
-                            data-bs-toggle="dropdown"
-                            aria-expanded="false"
-                        >
+                        <a class="nav-link dropdown-toggle"
+                           href="#"
+                           role="button"
+                           data-bs-toggle="dropdown"
+                           aria-expanded="false">
+
+                            <i class="bi bi-speedometer2 me-1"
+                               aria-hidden="true"></i>
                             Administration
+
                         </a>
 
-                        <ul class="dropdown-menu">
+                        <ul class="dropdown-menu dropdown-menu-end">
+
+                            <li>
+                                <h6 class="dropdown-header">
+                                    Administration
+                                </h6>
+                            </li>
 
                             <li>
                                 <a class="dropdown-item"
                                    href="/admin/dashboard.php">
+
+                                    <i class="bi bi-speedometer2 me-2"
+                                       aria-hidden="true"></i>
                                     Admin Dashboard
+
                                 </a>
                             </li>
 
                             <li>
                                 <a class="dropdown-item"
                                    href="/admin/scholarships.php">
+
+                                    <i class="bi bi-mortarboard me-2"
+                                       aria-hidden="true"></i>
                                     Manage Scholarships
+
                                 </a>
                             </li>
 
                             <li>
                                 <a class="dropdown-item"
                                    href="/admin/providers.php">
+
+                                    <i class="bi bi-building me-2"
+                                       aria-hidden="true"></i>
                                     Manage Providers
+
                                 </a>
+                            </li>
+
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
+
+                            <li>
+                                <h6 class="dropdown-header">
+                                    Data Management
+                                </h6>
                             </li>
 
                             <li>
                                 <a class="dropdown-item"
                                    href="/admin/import.php">
+
+                                    <i class="bi bi-cloud-arrow-up me-2"
+                                       aria-hidden="true"></i>
                                     Import Data
+
                                 </a>
                             </li>
 
                             <li>
                                 <a class="dropdown-item"
                                    href="/admin/import_history.php">
+
+                                    <i class="bi bi-clock-history me-2"
+                                       aria-hidden="true"></i>
                                     Import History
+
                                 </a>
                             </li>
-
-                            <li><hr class="dropdown-divider"></li>
 
                             <li>
                                 <a class="dropdown-item"
                                    href="/admin/data_quality.php">
+
+                                    <i class="bi bi-clipboard-check me-2"
+                                       aria-hidden="true"></i>
                                     Data Quality
+
                                 </a>
                             </li>
 
                             <li>
                                 <a class="dropdown-item"
                                    href="/admin/coverage_report.php">
+
+                                    <i class="bi bi-graph-up me-2"
+                                       aria-hidden="true"></i>
                                     Coverage Report
+
                                 </a>
                             </li>
 
@@ -232,42 +359,62 @@ $currentPath = parse_url(
 
                 <?php endif; ?>
 
-                <!-- Only Super-admins can access this menu. -->
+                <!-- SUPER-ADMIN NAVIGATION -->
 
                 <?php if ($navIsSuperAdmin): ?>
 
                     <li class="nav-item dropdown">
 
-                        <a
-                            class="nav-link dropdown-toggle"
-                            href="#"
-                            role="button"
-                            data-bs-toggle="dropdown"
-                            aria-expanded="false"
-                        >
+                        <a class="nav-link dropdown-toggle"
+                           href="#"
+                           role="button"
+                           data-bs-toggle="dropdown"
+                           aria-expanded="false">
+
+                            <i class="bi bi-shield-lock me-1"
+                               aria-hidden="true"></i>
                             Super-admin
+
                         </a>
 
-                        <ul class="dropdown-menu">
+                        <ul class="dropdown-menu dropdown-menu-end">
+
+                            <li>
+                                <h6 class="dropdown-header">
+                                    System Management
+                                </h6>
+                            </li>
 
                             <li>
                                 <a class="dropdown-item"
                                    href="/admin/users.php">
+
+                                    <i class="bi bi-people me-2"
+                                       aria-hidden="true"></i>
                                     User Management
+
                                 </a>
                             </li>
 
                             <li>
                                 <a class="dropdown-item"
                                    href="/admin/reference_data.php">
+
+                                    <i class="bi bi-database me-2"
+                                       aria-hidden="true"></i>
                                     Reference Data Management
+
                                 </a>
                             </li>
 
                             <li>
                                 <a class="dropdown-item"
                                    href="/admin/audit_log.php">
+
+                                    <i class="bi bi-journal-text me-2"
+                                       aria-hidden="true"></i>
                                     Audit Log
+
                                 </a>
                             </li>
 
@@ -277,51 +424,74 @@ $currentPath = parse_url(
 
                 <?php endif; ?>
 
-                <!-- Display account options based on login status. -->
+                <!-- AUTHENTICATED ACCOUNT NAVIGATION -->
 
                 <?php if ($navLoggedIn): ?>
 
-                    <li class="nav-item dropdown">
+                    <li class="nav-item dropdown ms-xl-2">
 
-                        <a
-                            class="nav-link dropdown-toggle"
-                            href="#"
-                            role="button"
-                            data-bs-toggle="dropdown"
-                            aria-expanded="false"
-                        >
+                        <a class="nav-link dropdown-toggle"
+                           href="#"
+                           role="button"
+                           data-bs-toggle="dropdown"
+                           aria-expanded="false">
+
+                            <i class="bi bi-person-circle me-1"
+                               aria-hidden="true"></i>
+
                             <?= e($navUser['full_name']) ?>
+
                         </a>
 
                         <ul class="dropdown-menu dropdown-menu-end">
 
                             <li>
-                                <span class="dropdown-item-text text-muted">
-                                    <?= e($navRole) ?>
-                                </span>
+                                <div class="px-3 py-2">
+
+                                    <div class="fw-bold">
+                                        <?= e($navUser['full_name']) ?>
+                                    </div>
+
+                                    <small class="text-muted">
+                                        <?= e($navRole) ?>
+                                    </small>
+
+                                </div>
                             </li>
 
-                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
 
                             <li>
                                 <a class="dropdown-item"
                                    href="/pages/profile.php">
+
+                                    <i class="bi bi-person me-2"
+                                       aria-hidden="true"></i>
                                     My Profile
+
                                 </a>
                             </li>
 
                             <li>
                                 <a class="dropdown-item"
                                    href="/pages/change_password.php">
+
+                                    <i class="bi bi-key me-2"
+                                       aria-hidden="true"></i>
                                     Change Password
+
                                 </a>
                             </li>
 
-                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <hr class="dropdown-divider">
+                            </li>
 
                             <li>
 
-                                <!-- Logout uses POST and CSRF protection. -->
+                                <!-- Secure POST logout -->
                                 <form
                                     method="POST"
                                     action="/pages/logout.php"
@@ -338,7 +508,11 @@ $currentPath = parse_url(
                                         type="submit"
                                         class="dropdown-item text-danger"
                                     >
+
+                                        <i class="bi bi-box-arrow-right me-2"
+                                           aria-hidden="true"></i>
                                         Logout
+
                                     </button>
 
                                 </form>
@@ -351,18 +525,34 @@ $currentPath = parse_url(
 
                 <?php else: ?>
 
-                    <li class="nav-item">
+                    <!-- VISITOR ACCOUNT OPTIONS -->
+
+                    <li class="nav-item ms-xl-2">
+
                         <a class="nav-link <?= $currentPath === '/pages/login.php' ? 'active' : '' ?>"
-                           href="/pages/login.php">
+                           href="/pages/login.php"
+                           <?= $currentPath === '/pages/login.php' ? 'aria-current="page"' : '' ?>>
+
+                            <i class="bi bi-box-arrow-in-right me-1"
+                               aria-hidden="true"></i>
                             Login
+
                         </a>
+
                     </li>
 
-                    <li class="nav-item">
-                        <a class="nav-link <?= $currentPath === '/pages/register.php' ? 'active' : '' ?>"
-                           href="/pages/register.php">
+                    <li class="nav-item ms-xl-1 mt-2 mt-xl-0">
+
+                        <a class="btn btn-success"
+                           href="/pages/register.php"
+                           <?= $currentPath === '/pages/register.php' ? 'aria-current="page"' : '' ?>>
+
+                            <i class="bi bi-person-plus me-1"
+                               aria-hidden="true"></i>
                             Register
+
                         </a>
+
                     </li>
 
                 <?php endif; ?>

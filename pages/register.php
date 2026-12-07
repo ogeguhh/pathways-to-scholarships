@@ -1,8 +1,10 @@
 <?php
 declare(strict_types=1);
 
-// Pathways to Scholarships
-// Iteration 7 — Student and Parent Registration
+/*
+ * Pathways to Scholarships
+ * Iteration 10 - Professional Registration Page
+ */
 
 $projectRoot = dirname(__DIR__);
 
@@ -22,7 +24,8 @@ $fullName = '';
 $email = '';
 $role = 'Student';
 
-// Process the form only when it is submitted.
+// Process registration submissions.
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $fullName = trim((string) ($_POST['full_name'] ?? ''));
@@ -31,12 +34,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $password = (string) ($_POST['password'] ?? '');
     $confirmPassword = (string) ($_POST['confirm_password'] ?? '');
 
-    // Verify the security token before processing the form.
+    // Verify CSRF protection.
+
     if (!verify_csrf_token($_POST['csrf_token'] ?? null)) {
         $errors[] = 'Invalid form submission. Please try again.';
     }
 
-    // Server-side validation cannot be bypassed by disabling JavaScript.
+    // Server-side validation.
+
     if ($fullName === '' || mb_strlen($fullName) > 150) {
         $errors[] = 'Enter a valid full name of up to 150 characters.';
     }
@@ -46,12 +51,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Enter a valid email address.';
     }
 
-    // Only these two roles are allowed to register publicly.
+    // Restrict public registration to Student and Parent roles.
+
     if (!in_array($role, ['Student', 'Parent'], true)) {
         $errors[] = 'Select either Student or Parent.';
     }
 
-    // Require a strong password.
+    // Enforce password requirements.
+
     if (
         strlen($password) < 8 ||
         strlen($password) > 72 ||
@@ -67,9 +74,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Passwords do not match.';
     }
 
+    // Check for duplicate accounts.
+
     if (empty($errors)) {
 
-        // Prepared statements protect database queries from SQL injection.
         $stmt = $pdo->prepare(
             'SELECT user_id FROM users WHERE email = ?'
         );
@@ -81,9 +89,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     }
 
+    // Create the account.
+
     if (empty($errors)) {
 
-        // Retrieve the role ID from the existing roles table.
         $stmt = $pdo->prepare(
             'SELECT role_id FROM roles WHERE role_name = ?'
         );
@@ -93,10 +102,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $roleId = $stmt->fetchColumn();
 
         if ($roleId === false) {
+
             $errors[] = 'The selected role is unavailable.';
+
         } else {
 
-            // Store a secure password hash instead of the actual password.
+            // Store a secure password hash.
+
             $passwordHash = password_hash(
                 $password,
                 PASSWORD_DEFAULT
@@ -132,13 +144,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             } catch (PDOException $exception) {
 
-                // The unique database constraint also prevents duplicate
-                // accounts if two requests arrive at the same time.
                 if (($exception->errorInfo[1] ?? null) === 1062) {
-                    $errors[] = 'An account with this email already exists.';
+
+                    $errors[] =
+                        'An account with this email already exists.';
+
                 } else {
+
                     error_log($exception->getMessage());
-                    $errors[] = 'Registration failed. Please try again.';
+
+                    $errors[] =
+                        'Registration failed. Please try again.';
                 }
             }
         }
@@ -149,190 +165,769 @@ require_once $projectRoot . '/includes/header.php';
 require_once $projectRoot . '/includes/nav.php';
 ?>
 
-<main class="container py-5">
+<main id="main-content" class="container py-5">
 
     <div class="row justify-content-center">
 
-        <div class="col-md-8 col-lg-6">
+        <div class="col-xl-11">
 
-            <div class="card shadow-sm">
+            <div class="card overflow-hidden">
 
-                <div class="card-body p-4">
+                <div class="row g-0">
 
-                    <h1 class="h3 mb-3">Create an Account</h1>
+                    <!-- Branded welcome panel -->
 
-                    <p class="text-muted">
-                        Register as a student or parent to get started
-                        with Pathways to Scholarships.
-                    </p>
+                    <div class="col-lg-5 d-none d-lg-flex">
 
-                    <?php if ($success): ?>
+                        <div class="d-flex flex-column
+                                    justify-content-center
+                                    w-100 p-5 text-white"
+                             style="background: linear-gradient(
+                                 145deg, #142d4e, #0c2039
+                             );">
 
-                        <div class="alert alert-success" role="status">
-                            Your account was created successfully.
-                            <a href="/pages/login.php">Continue to login</a>.
-                        </div>
-
-                    <?php endif; ?>
-
-                    <?php if (!empty($errors)): ?>
-
-                        <div class="alert alert-danger" role="alert">
-
-                            <ul class="mb-0">
-
-                                <?php foreach ($errors as $error): ?>
-
-                                    <li><?= e($error) ?></li>
-
-                                <?php endforeach; ?>
-
-                            </ul>
-
-                        </div>
-
-                    <?php endif; ?>
-
-                    <?php if (!$success): ?>
-
-                    <form method="POST" id="registrationForm">
-
-                        <!-- Protect the form against forged requests. -->
-                        <input
-                            type="hidden"
-                            name="csrf_token"
-                            value="<?= e(csrf_token()) ?>"
-                        >
-
-                        <div class="mb-3">
-
-                            <label for="full_name" class="form-label">
-                                Full Name
-                            </label>
-
-                            <input
-                                type="text"
-                                class="form-control"
-                                id="full_name"
-                                name="full_name"
-                                value="<?= e($fullName) ?>"
-                                maxlength="150"
-                                autocomplete="name"
-                                required
+                            <img
+                                src="/assets/images/favicon.svg"
+                                alt=""
+                                width="75"
+                                height="75"
+                                class="mb-4"
                             >
 
-                        </div>
+                            <div class="small fw-bold mb-3"
+                                 style="color: #99f6e4;
+                                        letter-spacing: 1.5px;">
 
-                        <div class="mb-3">
+                                PATHWAYS TO SCHOLARSHIPS
 
-                            <label for="email" class="form-label">
-                                Email Address
-                            </label>
+                            </div>
 
-                            <input
-                                type="email"
-                                class="form-control"
-                                id="email"
-                                name="email"
-                                value="<?= e($email) ?>"
-                                maxlength="255"
-                                autocomplete="email"
-                                required
-                            >
+                            <p class="display-6 fw-bold
+                                      text-white mb-3">
 
-                        </div>
+                                Unlock Your Educational Future.
 
-                        <div class="mb-3">
+                            </p>
 
-                            <label for="role" class="form-label">
-                                Account Type
-                            </label>
+                            <p class="mb-5"
+                               style="color: #dce6f3;">
 
-                            <select
-                                class="form-select"
-                                id="role"
-                                name="role"
-                                required
-                            >
+                                Create an account to discover
+                                scholarship opportunities and
+                                plan your educational journey.
 
-                                <option value="Student"
-                                    <?= $role === 'Student' ? 'selected' : '' ?>>
-                                    Student
-                                </option>
+                            </p>
 
-                                <option value="Parent"
-                                    <?= $role === 'Parent' ? 'selected' : '' ?>>
-                                    Parent
-                                </option>
 
-                            </select>
+                            <!-- Student account benefits -->
 
-                        </div>
+                            <div class="d-flex align-items-start
+                                        gap-3 mb-4">
 
-                        <div class="mb-3">
+                                <i class="bi bi-mortarboard fs-3"
+                                   style="color: #99f6e4;"
+                                   aria-hidden="true"></i>
 
-                            <label for="password" class="form-label">
-                                Password
-                            </label>
+                                <div>
 
-                            <input
-                                type="password"
-                                class="form-control"
-                                id="password"
-                                name="password"
-                                minlength="8"
-                                maxlength="72"
-                                autocomplete="new-password"
-                                aria-describedby="passwordHelp"
-                                required
-                            >
+                                    <p class="fw-semibold
+                                              text-white mb-1">
 
-                            <div id="passwordHelp" class="form-text">
-                                At least 8 characters, including an
-                                uppercase letter, lowercase letter,
-                                number, and special character.
-                                Maximum 72 bytes.
+                                        Student Accounts
+
+                                    </p>
+
+                                    <p class="small mb-0"
+                                       style="color: #dce6f3;">
+
+                                        Discover personalized
+                                        scholarship opportunities
+                                        based on your profile
+                                        and academic interests.
+
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+
+                            <!-- Parent account benefits -->
+
+                            <div class="d-flex align-items-start
+                                        gap-3 mb-4">
+
+                                <i class="bi bi-people fs-3"
+                                   style="color: #99f6e4;"
+                                   aria-hidden="true"></i>
+
+                                <div>
+
+                                    <p class="fw-semibold
+                                              text-white mb-1">
+
+                                        Parent Accounts
+
+                                    </p>
+
+                                    <p class="small mb-0"
+                                       style="color: #dce6f3;">
+
+                                        Support your students by
+                                        managing their profiles
+                                        and exploring relevant
+                                        scholarship opportunities.
+
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+
+                            <!-- Saved scholarships -->
+
+                            <div class="d-flex align-items-start
+                                        gap-3 mb-4">
+
+                                <i class="bi bi-bookmark-check fs-3"
+                                   style="color: #99f6e4;"
+                                   aria-hidden="true"></i>
+
+                                <div>
+
+                                    <p class="fw-semibold
+                                              text-white mb-1">
+
+                                        Save Opportunities
+
+                                    </p>
+
+                                    <p class="small mb-0"
+                                       style="color: #dce6f3;">
+
+                                        Bookmark scholarships and
+                                        revisit opportunities
+                                        that interest you.
+
+                                    </p>
+
+                                </div>
+
+                            </div>
+
+
+                            <!-- Deadline tracking -->
+
+                            <div class="d-flex align-items-start
+                                        gap-3">
+
+                                <i class="bi bi-calendar-event fs-3"
+                                   style="color: #99f6e4;"
+                                   aria-hidden="true"></i>
+
+                                <div>
+
+                                    <p class="fw-semibold
+                                              text-white mb-1">
+
+                                        Stay Organized
+
+                                    </p>
+
+                                    <p class="small mb-0"
+                                       style="color: #dce6f3;">
+
+                                        Keep track of upcoming
+                                        scholarship application
+                                        deadlines.
+
+                                    </p>
+
+                                </div>
+
                             </div>
 
                         </div>
 
-                        <div class="mb-4">
+                    </div>
 
-                            <label for="confirm_password" class="form-label">
-                                Confirm Password
-                            </label>
 
-                            <input
-                                type="password"
-                                class="form-control"
-                                id="confirm_password"
-                                name="confirm_password"
-                                autocomplete="new-password"
-                                required
+                    <!-- Registration panel -->
+
+                    <div class="col-lg-7">
+
+                        <div class="card-body p-4 p-md-5">
+
+                            <img
+                                src="/assets/images/logo.svg"
+                                alt="Pathways to Scholarships"
+                                class="img-fluid mb-4"
+                                style="max-width: 260px;"
                             >
+
+
+                            <?php if ($success): ?>
+
+                                <!-- Successful registration -->
+
+                                <div class="text-center py-5">
+
+                                    <div class="stat-icon mx-auto mb-4"
+                                         style="width: 75px;
+                                                height: 75px;">
+
+                                        <i class="bi bi-check-circle-fill
+                                                  fs-1"
+                                           aria-hidden="true"></i>
+
+                                    </div>
+
+                                    <h1 class="h2 mb-3">
+                                        Account Created Successfully!
+                                    </h1>
+
+                                    <div class="alert alert-success"
+                                         role="status">
+
+                                        Your account has been
+                                        created successfully.
+
+                                    </div>
+
+                                    <p class="text-muted mb-4">
+
+                                        Welcome to Pathways to
+                                        Scholarships. Sign in to
+                                        begin exploring your
+                                        scholarship opportunities.
+
+                                    </p>
+
+                                    <a href="/pages/login.php"
+                                       class="btn btn-success btn-lg
+                                              w-100 mb-3">
+
+                                        <i class="bi bi-box-arrow-in-right
+                                                  me-2"
+                                           aria-hidden="true"></i>
+
+                                        Continue to Login
+
+                                    </a>
+
+                                    <a href="/pages/scholarships.php"
+                                       class="btn btn-outline-primary
+                                              w-100">
+
+                                        Explore Scholarships
+
+                                    </a>
+
+                                </div>
+
+
+                            <?php else: ?>
+
+                                <!-- Registration heading -->
+
+                                <div class="stat-icon mb-3">
+
+                                    <i class="bi bi-person-plus fs-4"
+                                       aria-hidden="true"></i>
+
+                                </div>
+
+                                <h1 class="h2 mb-2">
+                                    Create an Account
+                                </h1>
+
+                                <p class="text-muted mb-4">
+
+                                    Register as a Student or Parent
+                                    to access personalized
+                                    scholarship features.
+
+                                </p>
+
+
+                                <!-- Validation errors -->
+
+                                <?php if (!empty($errors)): ?>
+
+                                    <div class="alert alert-danger"
+                                         role="alert">
+
+                                        <h2 class="h6 fw-bold">
+
+                                            <i class="bi bi-exclamation-circle
+                                                      me-2"
+                                               aria-hidden="true"></i>
+
+                                            Please correct the following:
+
+                                        </h2>
+
+                                        <ul class="mb-0">
+
+                                            <?php foreach ($errors as $error): ?>
+
+                                                <li><?= e($error) ?></li>
+
+                                            <?php endforeach; ?>
+
+                                        </ul>
+
+                                    </div>
+
+                                <?php endif; ?>
+
+
+                                <p class="small text-muted mb-3">
+                                    All fields are required.
+                                </p>
+
+
+                                <form method="POST"
+                                      action="/pages/register.php"
+                                      id="registrationForm">
+
+                                    <!-- CSRF protection -->
+
+                                    <input
+                                        type="hidden"
+                                        name="csrf_token"
+                                        value="<?= e(csrf_token()) ?>"
+                                    >
+
+
+                                    <!-- Full name -->
+
+                                    <div class="mb-3">
+
+                                        <label for="full_name"
+                                               class="form-label
+                                                      fw-semibold">
+
+                                            Full Name
+
+                                        </label>
+
+                                        <div class="input-group">
+
+                                            <span class="input-group-text
+                                                         bg-light">
+
+                                                <i class="bi bi-person"
+                                                   aria-hidden="true"></i>
+
+                                            </span>
+
+                                            <input
+                                                type="text"
+                                                class="form-control"
+                                                id="full_name"
+                                                name="full_name"
+                                                value="<?= e($fullName) ?>"
+                                                maxlength="150"
+                                                autocomplete="name"
+                                                placeholder="Enter your full name"
+                                                required
+                                            >
+
+                                        </div>
+
+                                    </div>
+
+
+                                    <!-- Email address -->
+
+                                    <div class="mb-3">
+
+                                        <label for="email"
+                                               class="form-label
+                                                      fw-semibold">
+
+                                            Email Address
+
+                                        </label>
+
+                                        <div class="input-group">
+
+                                            <span class="input-group-text
+                                                         bg-light">
+
+                                                <i class="bi bi-envelope"
+                                                   aria-hidden="true"></i>
+
+                                            </span>
+
+                                            <input
+                                                type="email"
+                                                class="form-control"
+                                                id="email"
+                                                name="email"
+                                                value="<?= e($email) ?>"
+                                                maxlength="255"
+                                                autocomplete="email"
+                                                placeholder="you@example.com"
+                                                required
+                                            >
+
+                                        </div>
+
+                                    </div>
+
+
+                                    <!-- Account type -->
+
+                                    <div class="mb-4">
+
+                                        <label for="role"
+                                               class="form-label
+                                                      fw-semibold">
+
+                                            Account Type
+
+                                        </label>
+
+                                        <div class="input-group">
+
+                                            <span class="input-group-text
+                                                         bg-light">
+
+                                                <i class="bi bi-people"
+                                                   aria-hidden="true"></i>
+
+                                            </span>
+
+                                            <select
+                                                class="form-select"
+                                                id="role"
+                                                name="role"
+                                                aria-describedby="roleHelp"
+                                                required
+                                            >
+
+                                                <option value="Student"
+                                                    <?= $role === 'Student'
+                                                        ? 'selected' : '' ?>>
+
+                                                    Student
+
+                                                </option>
+
+                                                <option value="Parent"
+                                                    <?= $role === 'Parent'
+                                                        ? 'selected' : '' ?>>
+
+                                                    Parent
+
+                                                </option>
+
+                                            </select>
+
+                                        </div>
+
+                                        <div id="roleHelp"
+                                             class="form-text">
+
+                                            Choose the account type
+                                            that best describes you.
+
+                                        </div>
+
+                                    </div>
+
+
+                                    <!-- Account type explanations -->
+
+                                    <div class="row g-2 mb-4">
+
+                                        <div class="col-sm-6">
+
+                                            <div class="border rounded-3
+                                                        p-3 h-100">
+
+                                                <i class="bi bi-mortarboard
+                                                          text-success fs-5"
+                                                   aria-hidden="true"></i>
+
+                                                <p class="fw-semibold
+                                                          small mt-2 mb-1">
+
+                                                    Student
+
+                                                </p>
+
+                                                <p class="small
+                                                          text-muted mb-0">
+
+                                                    Find scholarships
+                                                    that match your
+                                                    academic interests.
+
+                                                </p>
+
+                                            </div>
+
+                                        </div>
+
+                                        <div class="col-sm-6">
+
+                                            <div class="border rounded-3
+                                                        p-3 h-100">
+
+                                                <i class="bi bi-people
+                                                          text-success fs-5"
+                                                   aria-hidden="true"></i>
+
+                                                <p class="fw-semibold
+                                                          small mt-2 mb-1">
+
+                                                    Parent
+
+                                                </p>
+
+                                                <p class="small
+                                                          text-muted mb-0">
+
+                                                    Help your students
+                                                    discover educational
+                                                    funding opportunities.
+
+                                                </p>
+
+                                            </div>
+
+                                        </div>
+
+                                    </div>
+
+
+                                    <!-- Password -->
+
+                                    <div class="mb-3">
+
+                                        <label for="password"
+                                               class="form-label
+                                                      fw-semibold">
+
+                                            Password
+
+                                        </label>
+
+                                        <div class="input-group">
+
+                                            <span class="input-group-text
+                                                         bg-light">
+
+                                                <i class="bi bi-lock"
+                                                   aria-hidden="true"></i>
+
+                                            </span>
+
+                                            <input
+                                                type="password"
+                                                class="form-control"
+                                                id="password"
+                                                name="password"
+                                                minlength="8"
+                                                maxlength="72"
+                                                autocomplete="new-password"
+                                                placeholder="Create a strong password"
+                                                aria-describedby="passwordHelp"
+                                                required
+                                            >
+
+                                        </div>
+
+                                    </div>
+
+
+                                    <!-- Password requirements -->
+
+                                    <div id="passwordHelp"
+                                         class="bg-light border rounded-3
+                                                p-3 mb-3">
+
+                                        <p class="small fw-semibold mb-2">
+
+                                            <i class="bi bi-shield-check me-1"
+                                               aria-hidden="true"></i>
+
+                                            Password Requirements
+
+                                        </p>
+
+                                        <ul class="small text-muted
+                                                   mb-0 ps-3">
+
+                                            <li>
+                                                At least 8 characters
+                                            </li>
+
+                                            <li>
+                                                One uppercase letter
+                                            </li>
+
+                                            <li>
+                                                One lowercase letter
+                                            </li>
+
+                                            <li>
+                                                One number
+                                            </li>
+
+                                            <li>
+                                                One special character
+                                            </li>
+
+                                            <li>
+                                                Maximum 72 bytes
+                                            </li>
+
+                                        </ul>
+
+                                    </div>
+
+
+                                    <!-- Confirm password -->
+
+                                    <div class="mb-4">
+
+                                        <label for="confirm_password"
+                                               class="form-label
+                                                      fw-semibold">
+
+                                            Confirm Password
+
+                                        </label>
+
+                                        <div class="input-group">
+
+                                            <span class="input-group-text
+                                                         bg-light">
+
+                                                <i class="bi bi-lock-fill"
+                                                   aria-hidden="true"></i>
+
+                                            </span>
+
+                                            <input
+                                                type="password"
+                                                class="form-control"
+                                                id="confirm_password"
+                                                name="confirm_password"
+                                                autocomplete="new-password"
+                                                placeholder="Re-enter your password"
+                                                required
+                                            >
+
+                                        </div>
+
+                                    </div>
+
+
+                                    <!-- Registration button -->
+
+                                    <button
+                                        type="submit"
+                                        class="btn btn-success
+                                               btn-lg w-100"
+                                    >
+
+                                        <i class="bi bi-person-plus me-2"
+                                           aria-hidden="true"></i>
+
+                                        Create Account
+
+                                    </button>
+
+                                </form>
+
+
+                                <!-- Existing account -->
+
+                                <div class="text-center mt-4">
+
+                                    <p class="text-muted mb-2">
+
+                                        Already have an account?
+
+                                    </p>
+
+                                    <a href="/pages/login.php"
+                                       class="btn btn-outline-primary
+                                              w-100">
+
+                                        <i class="bi bi-box-arrow-in-right
+                                                  me-2"
+                                           aria-hidden="true"></i>
+
+                                        Sign In
+
+                                    </a>
+
+                                </div>
+
+                                <hr class="my-4">
+
+
+                                <!-- Public scholarship access -->
+
+                                <div class="text-center">
+
+                                    <p class="small text-muted mb-2">
+
+                                        You can browse scholarships
+                                        without creating an account.
+
+                                    </p>
+
+                                    <a href="/pages/scholarships.php"
+                                       class="text-decoration-none
+                                              fw-semibold">
+
+                                        <i class="bi bi-search me-1"
+                                           aria-hidden="true"></i>
+
+                                        Continue as a Visitor
+
+                                    </a>
+
+                                </div>
+
+                            <?php endif; ?>
 
                         </div>
 
-                        <button
-                            type="submit"
-                            class="btn btn-primary w-100"
-                        >
-                            Create Account
-                        </button>
-
-                    </form>
-
-                    <p class="text-center mt-3 mb-0">
-
-                        Already have an account?
-
-                        <a href="/pages/login.php">Login</a>
-
-                    </p>
-
-                    <?php endif; ?>
+                    </div>
 
                 </div>
+
+            </div>
+
+
+            <!-- Additional help -->
+
+            <div class="text-center mt-4">
+
+                <p class="small text-muted mb-0">
+
+                    Need assistance?
+
+                    <a href="/pages/faq.php">
+                        View our FAQ
+                    </a>
+
+                    or
+
+                    <a href="/pages/contact.php">
+                        contact us
+                    </a>.
+
+                </p>
 
             </div>
 
@@ -342,54 +937,86 @@ require_once $projectRoot . '/includes/nav.php';
 
 </main>
 
+
 <script>
 
-// Client-side validation provides immediate feedback to the user.
-const password = document.getElementById('password');
-const confirmPassword = document.getElementById('confirm_password');
+// Client-side password validation.
 
-function validatePasswords() {
+(() => {
 
-    const value = password.value;
+    'use strict';
 
-    const byteLength = new TextEncoder().encode(value).length;
+    const password = document.getElementById('password');
 
-    const strongPassword =
-        byteLength >= 8 &&
-        byteLength <= 72 &&
-        /[A-Z]/.test(value) &&
-        /[a-z]/.test(value) &&
-        /[0-9]/.test(value) &&
-        /[^a-zA-Z0-9]/.test(value);
-
-    password.setCustomValidity(
-        strongPassword ? '' : 'Please meet the password requirements.'
+    const confirmPassword = document.getElementById(
+        'confirm_password'
     );
 
-    confirmPassword.setCustomValidity(
-        password.value === confirmPassword.value
-            ? ''
-            : 'Passwords do not match.'
+    const registrationForm = document.getElementById(
+        'registrationForm'
     );
-}
 
-if (password && confirmPassword) {
+    // The registration form is hidden after successful submission.
 
-    password.addEventListener('input', validatePasswords);
+    if (!password || !confirmPassword || !registrationForm) {
+        return;
+    }
 
-    confirmPassword.addEventListener('input', validatePasswords);
+    function validatePasswords() {
 
-    document.getElementById('registrationForm')
-        .addEventListener('submit', function (event) {
+        const value = password.value;
+
+        const byteLength = new TextEncoder()
+            .encode(value).length;
+
+        const strongPassword =
+            byteLength >= 8 &&
+            byteLength <= 72 &&
+            /[A-Z]/.test(value) &&
+            /[a-z]/.test(value) &&
+            /[0-9]/.test(value) &&
+            /[^a-zA-Z0-9]/.test(value);
+
+        password.setCustomValidity(
+            strongPassword
+                ? ''
+                : 'Please meet the password requirements.'
+        );
+
+        confirmPassword.setCustomValidity(
+            password.value === confirmPassword.value
+                ? ''
+                : 'Passwords do not match.'
+        );
+    }
+
+    password.addEventListener(
+        'input',
+        validatePasswords
+    );
+
+    confirmPassword.addEventListener(
+        'input',
+        validatePasswords
+    );
+
+    registrationForm.addEventListener(
+        'submit',
+        function (event) {
 
             validatePasswords();
 
             if (!this.checkValidity()) {
+
                 event.preventDefault();
+
                 this.reportValidity();
+
             }
-        });
-}
+        }
+    );
+
+})();
 
 </script>
 
