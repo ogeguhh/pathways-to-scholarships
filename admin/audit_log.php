@@ -420,7 +420,7 @@ require_once $projectRoot . '/includes/nav.php';
 
         </div>
 
-        <div class="table-responsive">
+        <div class="table-responsive" tabindex="0" role="region" aria-label="Audit log records">
 
             <table class="table table-striped
                           align-middle mb-0">
