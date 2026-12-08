@@ -26,3 +26,53 @@ Repeat the benchmark into `docs/iteration_9_performance_after.json` on the same 
 - Save and unsave a scholarship; verify the count changes. Submit different state and field filters; verify the corresponding counts. Repeated identical searches may be suppressed by existing session logic.
 - Re-run existing access-control, security and browser audit scripts on the updated app at 375, 768 and 1280 pixels; manually check keyboard navigation and contrast.
 - After merge, inspect the existing InfinityFree deployment workflow result. Confirm live URL, HTTPS, secure session cookies, admin authorization, and database connectivity. Record URL and results here. No deployment or live tests have been performed by this patch.
+
+## Final integration verification — December 7, 2026
+
+### Corrections
+- Resolved MySQL collation conflicts in state and field usage queries.
+- Corrected insufficient color contrast on the Export Dataset button.
+- Added keyboard focus and accessible labels to usage statistics tables.
+- No database schema changes were required.
+
+### Performance results
+The benchmark was successfully executed against the local dataset.
+
+- Scholarships: 305
+- Users: 8
+- Saved scholarships: 4
+- Search log records: 14
+- Benchmark cases completed: 12/12
+- Highest median query time: 0.243 ms
+- Highest P95 query time: 0.914 ms
+
+No additional indexes were added because the measured SQL
+execution times did not justify them on the current dataset.
+
+### Functional verification
+- All four administrative usage reports displayed successfully.
+- Saving a scholarship increased the bookmark count from 4 to 5.
+- Searching Minnesota increased its recorded count from 5 to 6.
+- Administrator and Super-admin dashboard access verified.
+- Unauthorized dashboard access correctly restricted.
+
+### Regression testing
+
+| Test suite | Passed | Failed |
+|---|---:|---:|
+| Access control | 340 | 0 |
+| Security integration | 23 | 0 |
+| Accessibility and responsiveness | 213 | 0 |
+| SQL benchmark cases | 12 | 0 |
+
+Responsive and accessibility checks passed at 375px,
+768px, and 1280px.
+
+### Remaining verification
+- End-to-end webpage response times.
+- Manual accessibility checks where automated results are incomplete.
+- Unsave and dynamic field-count update tests.
+- Hosted staging verification following deployment.
+
+SQL benchmark timings represent database execution times,
+not complete webpage loading times.

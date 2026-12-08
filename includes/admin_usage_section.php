@@ -26,7 +26,7 @@ try {
                         <?php if (!$rows): ?>
                             <p class="text-muted mb-0">No activity recorded yet.</p>
                         <?php else: ?>
-                            <div class="table-responsive">
+                            <div class="table-responsive" tabindex="0" role="region" aria-label="<?= e($heading) ?>">
                                 <table class="table table-sm mb-0">
                                     <caption class="visually-hidden"><?= e($heading) ?></caption>
                                     <thead><tr><th scope="col">Name</th><th scope="col" class="text-end">Count</th></tr></thead>
