@@ -998,6 +998,13 @@ require_once $projectRoot . '/includes/nav.php';
 
         </section>
 
+
+        <!-- Administrative usage statistics: FR-DASH-03 -->
+
+        <?php
+        require $projectRoot . '/includes/admin_usage_section.php';
+        ?>
+
         <!-- Administrative guidance -->
 
         <section class="card"

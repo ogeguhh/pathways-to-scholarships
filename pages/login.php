@@ -85,6 +85,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             login_user($user);
 
+            // Record successful authentication.
+            try {
+                $auditStmt = $pdo->prepare(
+                    'INSERT INTO audit_log
+                        (user_id, action, entity_type, entity_id, details)
+                     VALUES (?, ?, ?, ?, ?)'
+                );
+
+                $auditStmt->execute([
+                    (int) $user['user_id'],
+                    'LOGIN_SUCCESS',
+                    'user',
+                    (int) $user['user_id'],
+                    json_encode([
+                        'role' => $user['role_name']
+                    ], JSON_THROW_ON_ERROR)
+                ]);
+            } catch (Throwable $auditError) {
+                error_log('Unable to record successful login audit.');
+            }
+
+
             if ($user['must_change_password']) {
 
                 header('Location: /pages/change_password.php');

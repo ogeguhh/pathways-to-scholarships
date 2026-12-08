@@ -103,7 +103,9 @@ function findProfileMatches(
                         'any / undecided',
                         'general / any',
                         'all fields',
-                        'all academic fields'
+                        'all academic fields',
+                        'general / any field',
+                        'general (any major)'
                     )
               )
 
@@ -123,7 +125,9 @@ function findProfileMatches(
                         'any / undecided',
                         'general / any',
                         'all fields',
-                        'all academic fields'
+                        'all academic fields',
+                        'general / any field',
+                        'general (any major)'
                     )
               )
 

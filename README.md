@@ -25,8 +25,14 @@ study, and other eligibility requirements.
 
 ## Current Development Status
 
-Iteration 7 — Authentication, Authorization, and
-Super-admin Management.
+Iteration 10 — Final Integration, Testing, Documentation,
+and Production Release Preparation.
+
+Target release: v1.0.
+
+Local integration and core role-based testing have been
+performed. External user acceptance testing and production
+deployment verification remain release requirements.
 
 ## Implemented Features
 
@@ -323,3 +329,131 @@ and 3 archived scholarships.
 Local database contents are not automatically transferred
 through GitHub. Each team member must import the dataset
 into their own database.
+
+
+## Iteration 10 — Final Integration
+
+### Additional Implemented Features
+
+- Personalized scholarship matching.
+- Student academic profiles.
+- Multiple child profiles for Parent accounts.
+- Profile-specific saved scholarships.
+- Scholarship application status tracking.
+- Upcoming deadlines at 30, 60, and 90 days.
+- Administrative usage statistics.
+- Login and CSV export audit logging.
+- Improved scholarship data normalization.
+- Duplicate URL warning detection.
+- Expanded data quality reporting.
+- Updated responsive visual design.
+
+### Local Dataset Snapshot — December 7, 2026
+
+| Metric | Count |
+|---|---:|
+| Total scholarship records | 306 |
+| Active scholarship records | 301 |
+| Archived scholarship records | 5 |
+| National scholarships | 123 |
+| State/local scholarships | 178 |
+| Active records with grade associations | 278 |
+| Active records missing grade associations | 23 |
+| States with state/local coverage | 17 |
+| Scholarship categories | 28 |
+| Fields of study | 50 |
+| Database tables | 21 |
+
+These figures represent a development database snapshot,
+not a guarantee of final production dataset completeness.
+
+### Latest Master Import
+
+Final_Master_Scholarships.csv, batch 18:
+
+- Submitted rows: 297
+- Ready: 0
+- Warning: 92
+- Duplicate: 205
+- Error: 0
+- Batch status: Committed
+
+Earlier dataset statistics in this README are retained
+as historical iteration results.
+
+### XAMPP Local Development
+
+The application was also tested using XAMPP on macOS.
+
+Start the local database service, configure
+includes/config.php, and run from the project root:
+
+```sh
+/Applications/XAMPP/xamppfiles/bin/php -S 127.0.0.1:8080
+```
+
+Open http://127.0.0.1:8080/.
+
+The PHP development server is for local testing only.
+Use an appropriately configured production web server
+with HTTPS and internal directory access restrictions.
+
+### Final Documentation
+
+- [End-to-end testing](docs/iteration_10_test_report.md)
+- [User guide](docs/user_guide.md)
+- [Administrator guide](docs/admin_guide.md)
+- [Known limitations](docs/known_limitations.md)
+- [Database ERD](docs/scholarships-erd.md)
+- [Performance and usage statistics](docs/iteration_9_performance_usage.md)
+- [User acceptance testing](docs/iteration_10_uat_report.md)
+
+### Release Requirements
+
+- Complete external user acceptance testing.
+- Verify final dataset completeness and export.
+- Verify fresh database installation.
+- Verify production deployment and HTTPS.
+- Complete final presentation and demonstration.
+- Approve the final release and create the v1.0 Git tag.
+
+Do not publish private configuration files, account
+passwords, personal profile data, or unrestricted
+development database backups.
+
+
+## Final Dataset Installation — Iteration 10
+
+The final dataset SQL file is distributed separately pending privacy review and team approval.
+
+For a new installation using the cleaned scholarship dataset:
+
+1. Create an empty MySQL or MariaDB database.
+2. Import sql/schema_v1.sql.
+3. Import sql/seed_final_dataset.sql.
+4. Configure includes/config.php with the database connection.
+5. Follow the existing secure administrator setup instructions.
+6. Start the application and verify public and authenticated access.
+
+The final dataset seed already contains reference data.
+
+Do not additionally import seed_reference.sql,
+seed_development.sql, or seed_sample.sql when using
+the final dataset installation procedure.
+
+Do not import the final dataset into an existing populated
+database without a backup and an appropriate migration plan.
+
+### Verified Fresh Installation
+
+- Database tables: 21
+- Active scholarships: 301
+- National scholarships: 123
+- State/local scholarships: 178
+- Private account and activity records: 0
+- Duplicate groups: 0
+- Installation errors: 0
+
+Verified locally using MariaDB 10.4.28.
+
+See docs/iteration_10_installation_report.md for results.

@@ -258,4 +258,36 @@ foreach ($scholarships as $scholarship) {
 }
 
 fclose($output);
+
+// Record CSV export generation and applied filters.
+try {
+    $auditUser = current_user();
+
+    if (!$auditUser || empty($auditUser['user_id'])) {
+        throw new RuntimeException('Audit user unavailable.');
+    }
+
+    $auditStmt = $pdo->prepare(
+        'INSERT INTO audit_log
+            (user_id, action, entity_type, entity_id, details)
+         VALUES (?, ?, ?, ?, ?)'
+    );
+
+    $auditStmt->execute([
+        (int) $auditUser['user_id'],
+        'CSV_EXPORT',
+        'scholarship',
+        null,
+        json_encode([
+            'record_count' => count($scholarships),
+            'state_id' => $stateId,
+            'grade_id' => $gradeId,
+            'field_id' => $fieldId,
+            'type' => $type
+        ], JSON_THROW_ON_ERROR)
+    ]);
+} catch (Throwable $auditError) {
+    error_log('Unable to record scholarship export audit.');
+}
+
 exit;

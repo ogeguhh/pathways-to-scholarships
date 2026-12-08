@@ -1,0 +1,895 @@
+{
+    "timestamp": "2026-12-08T01:00:04+00:00",
+    "server": "10.4.28-MariaDB",
+    "dataset": {
+        "scholarships": 306,
+        "users": 4,
+        "saved_scholarships": 4,
+        "search_log": 10,
+        "scholarship_fields": 398,
+        "scholarship_grades": 427
+    },
+    "indexes": {
+        "scholarships": [
+            {
+                "Table": "scholarships",
+                "Non_unique": 0,
+                "Key_name": "PRIMARY",
+                "Seq_in_index": 1,
+                "Column_name": "scholarship_id",
+                "Collation": "A",
+                "Cardinality": 306,
+                "Sub_part": null,
+                "Packed": null,
+                "Null": "",
+                "Index_type": "BTREE",
+                "Comment": "",
+                "Index_comment": ""
+            },
+            {
+                "Table": "scholarships",
+                "Non_unique": 0,
+                "Key_name": "uq_active_duplicate",
+                "Seq_in_index": 1,
+                "Column_name": "active_duplicate_hash",
+                "Collation": "A",
+                "Cardinality": 306,
+                "Sub_part": null,
+                "Packed": null,
+                "Null": "YES",
+                "Index_type": "BTREE",
+                "Comment": "",
+                "Index_comment": ""
+            },
+            {
+                "Table": "scholarships",
+                "Non_unique": 1,
+                "Key_name": "provider_id",
+                "Seq_in_index": 1,
+                "Column_name": "provider_id",
+                "Collation": "A",
+                "Cardinality": 306,
+                "Sub_part": null,
+                "Packed": null,
+                "Null": "",
+                "Index_type": "BTREE",
+                "Comment": "",
+                "Index_comment": ""
+            },
+            {
+                "Table": "scholarships",
+                "Non_unique": 1,
+                "Key_name": "theme_id",
+                "Seq_in_index": 1,
+                "Column_name": "theme_id",
+                "Collation": "A",
+                "Cardinality": 4,
+                "Sub_part": null,
+                "Packed": null,
+                "Null": "YES",
+                "Index_type": "BTREE",
+                "Comment": "",
+                "Index_comment": ""
+            },
+            {
+                "Table": "scholarships",
+                "Non_unique": 1,
+                "Key_name": "created_by",
+                "Seq_in_index": 1,
+                "Column_name": "created_by",
+                "Collation": "A",
+                "Cardinality": 4,
+                "Sub_part": null,
+                "Packed": null,
+                "Null": "YES",
+                "Index_type": "BTREE",
+                "Comment": "",
+                "Index_comment": ""
+            },
+            {
+                "Table": "scholarships",
+                "Non_unique": 1,
+                "Key_name": "updated_by",
+                "Seq_in_index": 1,
+                "Column_name": "updated_by",
+                "Collation": "A",
+                "Cardinality": 4,
+                "Sub_part": null,
+                "Packed": null,
+                "Null": "YES",
+                "Index_type": "BTREE",
+                "Comment": "",
+                "Index_comment": ""
+            },
+            {
+                "Table": "scholarships",
+                "Non_unique": 1,
+                "Key_name": "idx_scholarship_state",
+                "Seq_in_index": 1,
+                "Column_name": "state_id",
+                "Collation": "A",
+                "Cardinality": 38,
+                "Sub_part": null,
+                "Packed": null,
+                "Null": "YES",
+                "Index_type": "BTREE",
+                "Comment": "",
+                "Index_comment": ""
+            },
+            {
+                "Table": "scholarships",
+                "Non_unique": 1,
+                "Key_name": "idx_scholarship_deadline",
+                "Seq_in_index": 1,
+                "Column_name": "application_deadline",
+                "Collation": "A",
+                "Cardinality": 153,
+                "Sub_part": null,
+                "Packed": null,
+                "Null": "YES",
+                "Index_type": "BTREE",
+                "Comment": "",
+                "Index_comment": ""
+            },
+            {
+                "Table": "scholarships",
+                "Non_unique": 1,
+                "Key_name": "idx_scholarship_normalized_url",
+                "Seq_in_index": 1,
+                "Column_name": "normalized_url",
+                "Collation": "A",
+                "Cardinality": 306,
+                "Sub_part": 191,
+                "Packed": null,
+                "Null": "",
+                "Index_type": "BTREE",
+                "Comment": "",
+                "Index_comment": ""
+            },
+            {
+                "Table": "scholarships",
+                "Non_unique": 1,
+                "Key_name": "idx_scholarship_batch",
+                "Seq_in_index": 1,
+                "Column_name": "import_batch_id",
+                "Collation": "A",
+                "Cardinality": 6,
+                "Sub_part": null,
+                "Packed": null,
+                "Null": "YES",
+                "Index_type": "BTREE",
+                "Comment": "",
+                "Index_comment": ""
+            },
+            {
+                "Table": "scholarships",
+                "Non_unique": 1,
+                "Key_name": "idx_scholarship_status",
+                "Seq_in_index": 1,
+                "Column_name": "status",
+                "Collation": "A",
+                "Cardinality": 4,
+                "Sub_part": null,
+                "Packed": null,
+                "Null": "",
+                "Index_type": "BTREE",
+                "Comment": "",
+                "Index_comment": ""
+            }
+        ],
+        "users": [
+            {
+                "Table": "users",
+                "Non_unique": 0,
+                "Key_name": "PRIMARY",
+                "Seq_in_index": 1,
+                "Column_name": "user_id",
+                "Collation": "A",
+                "Cardinality": 4,
+                "Sub_part": null,
+                "Packed": null,
+                "Null": "",
+                "Index_type": "BTREE",
+                "Comment": "",
+                "Index_comment": ""
+            },
+            {
+                "Table": "users",
+                "Non_unique": 0,
+                "Key_name": "email",
+                "Seq_in_index": 1,
+                "Column_name": "email",
+                "Collation": "A",
+                "Cardinality": 4,
+                "Sub_part": null,
+                "Packed": null,
+                "Null": "",
+                "Index_type": "BTREE",
+                "Comment": "",
+                "Index_comment": ""
+            },
+            {
+                "Table": "users",
+                "Non_unique": 1,
+                "Key_name": "role_id",
+                "Seq_in_index": 1,
+                "Column_name": "role_id",
+                "Collation": "A",
+                "Cardinality": 4,
+                "Sub_part": null,
+                "Packed": null,
+                "Null": "",
+                "Index_type": "BTREE",
+                "Comment": "",
+                "Index_comment": ""
+            }
+        ],
+        "saved_scholarships": [
+            {
+                "Table": "saved_scholarships",
+                "Non_unique": 0,
+                "Key_name": "PRIMARY",
+                "Seq_in_index": 1,
+                "Column_name": "profile_id",
+                "Collation": "A",
+                "Cardinality": 4,
+                "Sub_part": null,
+                "Packed": null,
+                "Null": "",
+                "Index_type": "BTREE",
+                "Comment": "",
+                "Index_comment": ""
+            },
+            {
+                "Table": "saved_scholarships",
+                "Non_unique": 0,
+                "Key_name": "PRIMARY",
+                "Seq_in_index": 2,
+                "Column_name": "scholarship_id",
+                "Collation": "A",
+                "Cardinality": 4,
+                "Sub_part": null,
+                "Packed": null,
+                "Null": "",
+                "Index_type": "BTREE",
+                "Comment": "",
+                "Index_comment": ""
+            },
+            {
+                "Table": "saved_scholarships",
+                "Non_unique": 1,
+                "Key_name": "scholarship_id",
+                "Seq_in_index": 1,
+                "Column_name": "scholarship_id",
+                "Collation": "A",
+                "Cardinality": 4,
+                "Sub_part": null,
+                "Packed": null,
+                "Null": "",
+                "Index_type": "BTREE",
+                "Comment": "",
+                "Index_comment": ""
+            }
+        ],
+        "search_log": [
+            {
+                "Table": "search_log",
+                "Non_unique": 0,
+                "Key_name": "PRIMARY",
+                "Seq_in_index": 1,
+                "Column_name": "search_id",
+                "Collation": "A",
+                "Cardinality": 10,
+                "Sub_part": null,
+                "Packed": null,
+                "Null": "",
+                "Index_type": "BTREE",
+                "Comment": "",
+                "Index_comment": ""
+            },
+            {
+                "Table": "search_log",
+                "Non_unique": 1,
+                "Key_name": "idx_search_date",
+                "Seq_in_index": 1,
+                "Column_name": "searched_at",
+                "Collation": "A",
+                "Cardinality": 10,
+                "Sub_part": null,
+                "Packed": null,
+                "Null": "",
+                "Index_type": "BTREE",
+                "Comment": "",
+                "Index_comment": ""
+            }
+        ],
+        "scholarship_fields": [
+            {
+                "Table": "scholarship_fields",
+                "Non_unique": 0,
+                "Key_name": "PRIMARY",
+                "Seq_in_index": 1,
+                "Column_name": "scholarship_id",
+                "Collation": "A",
+                "Cardinality": 398,
+                "Sub_part": null,
+                "Packed": null,
+                "Null": "",
+                "Index_type": "BTREE",
+                "Comment": "",
+                "Index_comment": ""
+            },
+            {
+                "Table": "scholarship_fields",
+                "Non_unique": 0,
+                "Key_name": "PRIMARY",
+                "Seq_in_index": 2,
+                "Column_name": "field_id",
+                "Collation": "A",
+                "Cardinality": 398,
+                "Sub_part": null,
+                "Packed": null,
+                "Null": "",
+                "Index_type": "BTREE",
+                "Comment": "",
+                "Index_comment": ""
+            },
+            {
+                "Table": "scholarship_fields",
+                "Non_unique": 1,
+                "Key_name": "field_id",
+                "Seq_in_index": 1,
+                "Column_name": "field_id",
+                "Collation": "A",
+                "Cardinality": 132,
+                "Sub_part": null,
+                "Packed": null,
+                "Null": "",
+                "Index_type": "BTREE",
+                "Comment": "",
+                "Index_comment": ""
+            }
+        ],
+        "scholarship_grades": [
+            {
+                "Table": "scholarship_grades",
+                "Non_unique": 0,
+                "Key_name": "PRIMARY",
+                "Seq_in_index": 1,
+                "Column_name": "scholarship_id",
+                "Collation": "A",
+                "Cardinality": 427,
+                "Sub_part": null,
+                "Packed": null,
+                "Null": "",
+                "Index_type": "BTREE",
+                "Comment": "",
+                "Index_comment": ""
+            },
+            {
+                "Table": "scholarship_grades",
+                "Non_unique": 0,
+                "Key_name": "PRIMARY",
+                "Seq_in_index": 2,
+                "Column_name": "grade_id",
+                "Collation": "A",
+                "Cardinality": 427,
+                "Sub_part": null,
+                "Packed": null,
+                "Null": "",
+                "Index_type": "BTREE",
+                "Comment": "",
+                "Index_comment": ""
+            },
+            {
+                "Table": "scholarship_grades",
+                "Non_unique": 1,
+                "Key_name": "grade_id",
+                "Seq_in_index": 1,
+                "Column_name": "grade_id",
+                "Collation": "A",
+                "Cardinality": 12,
+                "Sub_part": null,
+                "Packed": null,
+                "Null": "",
+                "Index_type": "BTREE",
+                "Comment": "",
+                "Index_comment": ""
+            }
+        ]
+    },
+    "queries": {
+        "Users by role": {
+            "parameters": [],
+            "median_ms": 0.2840350000000000374456021745572797954082489013671875,
+            "p95_ms": 2.496585000000000054143356464919634163379669189453125,
+            "returned_rows": 5,
+            "explain": [
+                {
+                    "id": 1,
+                    "select_type": "SIMPLE",
+                    "table": "r",
+                    "type": "index",
+                    "possible_keys": null,
+                    "key": "role_name",
+                    "key_len": "202",
+                    "ref": null,
+                    "rows": "5",
+                    "Extra": "Using index; Using temporary; Using filesort"
+                },
+                {
+                    "id": 1,
+                    "select_type": "SIMPLE",
+                    "table": "u",
+                    "type": "ref",
+                    "possible_keys": "role_id",
+                    "key": "role_id",
+                    "key_len": "4",
+                    "ref": "pathways_scholarships_rebuild.r.role_id",
+                    "rows": "1",
+                    "Extra": "Using index"
+                }
+            ]
+        },
+        "Most-saved scholarships": {
+            "parameters": [],
+            "median_ms": 0.28484549999999997371702420423389412462711334228515625,
+            "p95_ms": 1.5276009999999999866560074224253185093402862548828125,
+            "returned_rows": 2,
+            "explain": [
+                {
+                    "id": 1,
+                    "select_type": "SIMPLE",
+                    "table": "b",
+                    "type": "index",
+                    "possible_keys": "scholarship_id",
+                    "key": "scholarship_id",
+                    "key_len": "4",
+                    "ref": null,
+                    "rows": "4",
+                    "Extra": "Using index; Using temporary; Using filesort"
+                },
+                {
+                    "id": 1,
+                    "select_type": "SIMPLE",
+                    "table": "s",
+                    "type": "eq_ref",
+                    "possible_keys": "PRIMARY",
+                    "key": "PRIMARY",
+                    "key_len": "4",
+                    "ref": "pathways_scholarships_rebuild.b.scholarship_id",
+                    "rows": "1",
+                    "Extra": ""
+                }
+            ]
+        },
+        "Most-searched states": {
+            "parameters": [],
+            "median_ms": 0.416835999999999984311216394416987895965576171875,
+            "p95_ms": 0.73784799999999994835064853759831748902797698974609375,
+            "returned_rows": 5,
+            "explain": [
+                {
+                    "id": 1,
+                    "select_type": "SIMPLE",
+                    "table": "l",
+                    "type": "ALL",
+                    "possible_keys": null,
+                    "key": null,
+                    "key_len": null,
+                    "ref": null,
+                    "rows": "10",
+                    "Extra": "Using temporary; Using filesort"
+                },
+                {
+                    "id": 1,
+                    "select_type": "SIMPLE",
+                    "table": "s",
+                    "type": "index",
+                    "possible_keys": null,
+                    "key": "state_name",
+                    "key_len": "402",
+                    "ref": null,
+                    "rows": "51",
+                    "Extra": "Using where; Using index; Using join buffer (flat, BNL join)"
+                }
+            ]
+        },
+        "Most-searched fields": {
+            "parameters": [],
+            "median_ms": 0.35976200000000002621192152219009585678577423095703125,
+            "p95_ms": 5.41004199999999979553422235767357051372528076171875,
+            "returned_rows": 0,
+            "explain": [
+                {
+                    "id": 1,
+                    "select_type": "SIMPLE",
+                    "table": "l",
+                    "type": "ALL",
+                    "possible_keys": null,
+                    "key": null,
+                    "key_len": null,
+                    "ref": null,
+                    "rows": "10",
+                    "Extra": "Using temporary; Using filesort"
+                },
+                {
+                    "id": 1,
+                    "select_type": "SIMPLE",
+                    "table": "f",
+                    "type": "index",
+                    "possible_keys": null,
+                    "key": "field_name",
+                    "key_len": "602",
+                    "ref": null,
+                    "rows": "50",
+                    "Extra": "Using where; Using index; Using join buffer (flat, BNL join)"
+                }
+            ]
+        },
+        "Unfiltered count": {
+            "parameters": [],
+            "median_ms": 1.25633499999999997953636921010911464691162109375,
+            "p95_ms": 2.818100999999999967116082189022563397884368896484375,
+            "returned_rows": 1,
+            "explain": [
+                {
+                    "id": 1,
+                    "select_type": "SIMPLE",
+                    "table": "s",
+                    "type": "ALL",
+                    "possible_keys": "provider_id,idx_scholarship_deadline,idx_scholarship_status",
+                    "key": null,
+                    "key_len": null,
+                    "ref": null,
+                    "rows": "306",
+                    "Extra": "Using where"
+                },
+                {
+                    "id": 1,
+                    "select_type": "SIMPLE",
+                    "table": "p",
+                    "type": "eq_ref",
+                    "possible_keys": "PRIMARY",
+                    "key": "PRIMARY",
+                    "key_len": "4",
+                    "ref": "pathways_scholarships_rebuild.s.provider_id",
+                    "rows": "1",
+                    "Extra": "Using index"
+                }
+            ]
+        },
+        "Unfiltered page": {
+            "parameters": [],
+            "median_ms": 3.1466469999999997497752701747231185436248779296875,
+            "p95_ms": 5.6622479999999999478177414857782423496246337890625,
+            "returned_rows": 10,
+            "explain": [
+                {
+                    "id": 1,
+                    "select_type": "SIMPLE",
+                    "table": "s",
+                    "type": "range",
+                    "possible_keys": "provider_id,idx_scholarship_deadline,idx_scholarship_status",
+                    "key": "idx_scholarship_deadline",
+                    "key_len": "4",
+                    "ref": null,
+                    "rows": "273",
+                    "Extra": "Using index condition; Using where; Using filesort"
+                },
+                {
+                    "id": 1,
+                    "select_type": "SIMPLE",
+                    "table": "p",
+                    "type": "eq_ref",
+                    "possible_keys": "PRIMARY",
+                    "key": "PRIMARY",
+                    "key_len": "4",
+                    "ref": "pathways_scholarships_rebuild.s.provider_id",
+                    "rows": "1",
+                    "Extra": ""
+                },
+                {
+                    "id": 1,
+                    "select_type": "SIMPLE",
+                    "table": "st",
+                    "type": "eq_ref",
+                    "possible_keys": "PRIMARY",
+                    "key": "PRIMARY",
+                    "key_len": "4",
+                    "ref": "pathways_scholarships_rebuild.s.state_id",
+                    "rows": "1",
+                    "Extra": "Using where"
+                }
+            ]
+        },
+        "states count": {
+            "parameters": [
+                1
+            ],
+            "median_ms": 0.7556249999999999911182158029987476766109466552734375,
+            "p95_ms": 2.36861899999999980792608766932971775531768798828125,
+            "returned_rows": 1,
+            "explain": [
+                {
+                    "id": 1,
+                    "select_type": "SIMPLE",
+                    "table": "s",
+                    "type": "ALL",
+                    "possible_keys": "provider_id,idx_scholarship_state,idx_scholarship_deadline,idx_scholarship_status",
+                    "key": null,
+                    "key_len": null,
+                    "ref": null,
+                    "rows": "306",
+                    "Extra": "Using where"
+                },
+                {
+                    "id": 1,
+                    "select_type": "SIMPLE",
+                    "table": "p",
+                    "type": "eq_ref",
+                    "possible_keys": "PRIMARY",
+                    "key": "PRIMARY",
+                    "key_len": "4",
+                    "ref": "pathways_scholarships_rebuild.s.provider_id",
+                    "rows": "1",
+                    "Extra": "Using index"
+                }
+            ]
+        },
+        "states page": {
+            "parameters": [
+                1
+            ],
+            "median_ms": 1.5574149999999999938182781988871283829212188720703125,
+            "p95_ms": 2.898760999999999921072912911768071353435516357421875,
+            "returned_rows": 10,
+            "explain": [
+                {
+                    "id": 1,
+                    "select_type": "SIMPLE",
+                    "table": "s",
+                    "type": "range",
+                    "possible_keys": "provider_id,idx_scholarship_state,idx_scholarship_deadline,idx_scholarship_status",
+                    "key": "idx_scholarship_deadline",
+                    "key_len": "4",
+                    "ref": null,
+                    "rows": "273",
+                    "Extra": "Using index condition; Using where; Using filesort"
+                },
+                {
+                    "id": 1,
+                    "select_type": "SIMPLE",
+                    "table": "p",
+                    "type": "eq_ref",
+                    "possible_keys": "PRIMARY",
+                    "key": "PRIMARY",
+                    "key_len": "4",
+                    "ref": "pathways_scholarships_rebuild.s.provider_id",
+                    "rows": "1",
+                    "Extra": ""
+                },
+                {
+                    "id": 1,
+                    "select_type": "SIMPLE",
+                    "table": "st",
+                    "type": "eq_ref",
+                    "possible_keys": "PRIMARY",
+                    "key": "PRIMARY",
+                    "key_len": "4",
+                    "ref": "pathways_scholarships_rebuild.s.state_id",
+                    "rows": "1",
+                    "Extra": "Using where"
+                }
+            ]
+        },
+        "fields_of_study count": {
+            "parameters": [
+                1
+            ],
+            "median_ms": 1.338293999999999872585476623498834669589996337890625,
+            "p95_ms": 3.80777099999999979473841449362225830554962158203125,
+            "returned_rows": 1,
+            "explain": [
+                {
+                    "id": 1,
+                    "select_type": "PRIMARY",
+                    "table": "s",
+                    "type": "ALL",
+                    "possible_keys": "provider_id,idx_scholarship_deadline,idx_scholarship_status",
+                    "key": null,
+                    "key_len": null,
+                    "ref": null,
+                    "rows": "306",
+                    "Extra": "Using where"
+                },
+                {
+                    "id": 1,
+                    "select_type": "PRIMARY",
+                    "table": "p",
+                    "type": "eq_ref",
+                    "possible_keys": "PRIMARY",
+                    "key": "PRIMARY",
+                    "key_len": "4",
+                    "ref": "pathways_scholarships_rebuild.s.provider_id",
+                    "rows": "1",
+                    "Extra": "Using index"
+                },
+                {
+                    "id": 3,
+                    "select_type": "DEPENDENT SUBQUERY",
+                    "table": "f",
+                    "type": "eq_ref",
+                    "possible_keys": "PRIMARY,field_id",
+                    "key": "PRIMARY",
+                    "key_len": "8",
+                    "ref": "pathways_scholarships_rebuild.s.scholarship_id,const",
+                    "rows": "1",
+                    "Extra": "Using index"
+                }
+            ]
+        },
+        "fields_of_study page": {
+            "parameters": [
+                1
+            ],
+            "median_ms": 4.6932530000000003411742000025697052478790283203125,
+            "p95_ms": 6.76411400000000018195578377344645559787750244140625,
+            "returned_rows": 10,
+            "explain": [
+                {
+                    "id": 1,
+                    "select_type": "PRIMARY",
+                    "table": "f",
+                    "type": "ref",
+                    "possible_keys": "PRIMARY,field_id",
+                    "key": "field_id",
+                    "key_len": "4",
+                    "ref": "const",
+                    "rows": "169",
+                    "Extra": "Using index; Using temporary; Using filesort"
+                },
+                {
+                    "id": 1,
+                    "select_type": "PRIMARY",
+                    "table": "s",
+                    "type": "eq_ref",
+                    "possible_keys": "PRIMARY,provider_id,idx_scholarship_deadline,idx_scholarship_status",
+                    "key": "PRIMARY",
+                    "key_len": "4",
+                    "ref": "pathways_scholarships_rebuild.f.scholarship_id",
+                    "rows": "1",
+                    "Extra": "Using where"
+                },
+                {
+                    "id": 1,
+                    "select_type": "PRIMARY",
+                    "table": "st",
+                    "type": "eq_ref",
+                    "possible_keys": "PRIMARY",
+                    "key": "PRIMARY",
+                    "key_len": "4",
+                    "ref": "pathways_scholarships_rebuild.s.state_id",
+                    "rows": "1",
+                    "Extra": "Using where"
+                },
+                {
+                    "id": 1,
+                    "select_type": "PRIMARY",
+                    "table": "p",
+                    "type": "eq_ref",
+                    "possible_keys": "PRIMARY",
+                    "key": "PRIMARY",
+                    "key_len": "4",
+                    "ref": "pathways_scholarships_rebuild.s.provider_id",
+                    "rows": "1",
+                    "Extra": ""
+                }
+            ]
+        },
+        "grade_levels count": {
+            "parameters": [
+                1
+            ],
+            "median_ms": 2.72800599999999970890485201380215585231781005859375,
+            "p95_ms": 8.64495600000000052887116908095777034759521484375,
+            "returned_rows": 1,
+            "explain": [
+                {
+                    "id": 1,
+                    "select_type": "PRIMARY",
+                    "table": "s",
+                    "type": "ALL",
+                    "possible_keys": "provider_id,idx_scholarship_deadline,idx_scholarship_status",
+                    "key": null,
+                    "key_len": null,
+                    "ref": null,
+                    "rows": "306",
+                    "Extra": "Using where"
+                },
+                {
+                    "id": 1,
+                    "select_type": "PRIMARY",
+                    "table": "p",
+                    "type": "eq_ref",
+                    "possible_keys": "PRIMARY",
+                    "key": "PRIMARY",
+                    "key_len": "4",
+                    "ref": "pathways_scholarships_rebuild.s.provider_id",
+                    "rows": "1",
+                    "Extra": "Using index"
+                },
+                {
+                    "id": 3,
+                    "select_type": "DEPENDENT SUBQUERY",
+                    "table": "g",
+                    "type": "eq_ref",
+                    "possible_keys": "PRIMARY,grade_id",
+                    "key": "PRIMARY",
+                    "key_len": "8",
+                    "ref": "pathways_scholarships_rebuild.s.scholarship_id,const",
+                    "rows": "1",
+                    "Extra": "Using index"
+                }
+            ]
+        },
+        "grade_levels page": {
+            "parameters": [
+                1
+            ],
+            "median_ms": 6.20439999999999969304553815163671970367431640625,
+            "p95_ms": 11.8806790000000006557456799782812595367431640625,
+            "returned_rows": 3,
+            "explain": [
+                {
+                    "id": 1,
+                    "select_type": "PRIMARY",
+                    "table": "g",
+                    "type": "ref",
+                    "possible_keys": "PRIMARY,grade_id",
+                    "key": "grade_id",
+                    "key_len": "4",
+                    "ref": "const",
+                    "rows": "3",
+                    "Extra": "Using index; Using temporary; Using filesort"
+                },
+                {
+                    "id": 1,
+                    "select_type": "PRIMARY",
+                    "table": "s",
+                    "type": "eq_ref",
+                    "possible_keys": "PRIMARY,provider_id,idx_scholarship_deadline,idx_scholarship_status",
+                    "key": "PRIMARY",
+                    "key_len": "4",
+                    "ref": "pathways_scholarships_rebuild.g.scholarship_id",
+                    "rows": "1",
+                    "Extra": "Using where"
+                },
+                {
+                    "id": 1,
+                    "select_type": "PRIMARY",
+                    "table": "p",
+                    "type": "eq_ref",
+                    "possible_keys": "PRIMARY",
+                    "key": "PRIMARY",
+                    "key_len": "4",
+                    "ref": "pathways_scholarships_rebuild.s.provider_id",
+                    "rows": "1",
+                    "Extra": ""
+                },
+                {
+                    "id": 1,
+                    "select_type": "PRIMARY",
+                    "table": "st",
+                    "type": "eq_ref",
+                    "possible_keys": "PRIMARY",
+                    "key": "PRIMARY",
+                    "key_len": "4",
+                    "ref": "pathways_scholarships_rebuild.s.state_id",
+                    "rows": "1",
+                    "Extra": "Using where"
+                }
+            ]
+        }
+    }
+}

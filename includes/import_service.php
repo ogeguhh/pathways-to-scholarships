@@ -1,38 +1,34 @@
 <?php
 declare(strict_types=1);
+
 require_once __DIR__ . '/security.php';
-
 require_once __DIR__ . '/import_theme_assignments.php';
-
-/*
- * Pathways to Scholarships
- * Iteration 3 — Import Staging Service
- *
- * Stores imported rows in MySQL without adding them to the
- * live scholarships table until a later commit step.
- */
-
 require_once __DIR__ . '/db.php';
 require_once __DIR__ . '/import_reader.php';
 require_once __DIR__ . '/import_validator.php';
 
-// Extract the contributing student's name from a filename.
-// Example: Ogega_Bryan_Scholarships.csv becomes Ogega_Bryan.
+/*
+ * Pathways to Scholarships
+ * Import Staging and Commit Service
+ * Includes standardized classification normalization.
+ */
+
 function importStudentFromFilename(string $filename): ?string
 {
     $base = pathinfo(basename($filename), PATHINFO_FILENAME);
 
     if (preg_match('/^([A-Za-z-]+)_([A-Za-z-]+)/', $base, $matches)) {
-        $candidate = $matches[1] . '_' . $matches[2];
-        return importCanonicalStudent($candidate);
+        return importCanonicalStudent($matches[1] . '_' . $matches[2]);
     }
 
     return null;
 }
 
-// Check whether the URL and scholarship name match an active record.
-function findExistingScholarship(PDO $pdo, string $url, string $name): ?int
-{
+function findExistingScholarship(
+    PDO $pdo,
+    string $url,
+    string $name
+): ?int {
     $stmt = $pdo->prepare(
         'SELECT scholarship_id
          FROM scholarships
@@ -46,7 +42,7 @@ function findExistingScholarship(PDO $pdo, string $url, string $name): ?int
     $stmt->execute([
         ':url' => $url,
         ':name' => $name,
-        ':status' => 'active',
+        ':status' => 'active'
     ]);
 
     $id = $stmt->fetchColumn();
@@ -54,14 +50,13 @@ function findExistingScholarship(PDO $pdo, string $url, string $name): ?int
     return $id === false ? null : (int) $id;
 }
 
-// Stage one CSV file and return its batch ID.
-function stageScholarshipCSV(string $filePath, string $originalFilename): int
-{
+function stageScholarshipCSV(
+    string $filePath,
+    string $originalFilename
+): int {
     $rows = readScholarshipCSV($filePath);
     $pdo = getDBConnection();
 
-    // One transaction ensures a failed staging operation
-    // does not leave a partially imported batch.
     $pdo->beginTransaction();
 
     try {
@@ -69,8 +64,10 @@ function stageScholarshipCSV(string $filePath, string $originalFilename): int
 
         $batchStmt = $pdo->prepare(
             'INSERT INTO import_batches
-             (file_name, contributing_student, batch_status, total_rows, uploaded_by)
-             VALUES (:file_name, :student, :status, :total_rows, :uploaded_by)'
+             (file_name, contributing_student, batch_status,
+              total_rows, uploaded_by)
+             VALUES (:file_name, :student, :status,
+                     :total_rows, :uploaded_by)'
         );
 
         $batchStmt->execute([
@@ -78,25 +75,50 @@ function stageScholarshipCSV(string $filePath, string $originalFilename): int
             ':student' => $student,
             ':status' => 'staged',
             ':total_rows' => count($rows),
-            ':uploaded_by' => current_user_id(),
+            ':uploaded_by' => current_user_id()
         ]);
 
         $batchId = (int) $pdo->lastInsertId();
 
-        // Track duplicates within the uploaded file.
         $seenKeys = [];
+        $seenUrls = [];
 
-        // Check duplicates against previously staged files.
+        // Detect matching official URLs in existing scholarships.
+        $existingUrlStmt = $pdo->prepare(
+            'SELECT scholarship_id
+             FROM scholarships
+             WHERE BINARY normalized_url = BINARY :url
+               AND status = :status
+             LIMIT 1'
+        );
+
+        // Detect matching URLs across pending import batches.
+        $stagedUrlStmt = $pdo->prepare(
+            'SELECT sr.staging_row_id
+             FROM import_staging_rows sr
+             JOIN import_batches ib
+               ON ib.import_batch_id = sr.import_batch_id
+             WHERE BINARY JSON_UNQUOTE(
+                 JSON_EXTRACT(sr.cleaned_data, "$.normalized_url")
+             ) = BINARY :url
+               AND ib.batch_status IN ("staged", "validated")
+               AND sr.validation_status IN ("Ready", "Warning")
+             LIMIT 1'
+        );
+
         $stagedDuplicateStmt = $pdo->prepare(
             'SELECT sr.staging_row_id
              FROM import_staging_rows sr
              JOIN import_batches ib
                ON ib.import_batch_id = sr.import_batch_id
-            WHERE BINARY JSON_UNQUOTE(
-             JSON_EXTRACT(sr.cleaned_data, "$.normalized_url")
-            ) = BINARY :url
+             WHERE BINARY JSON_UNQUOTE(
+                 JSON_EXTRACT(sr.cleaned_data, "$.normalized_url")
+             ) = BINARY :url
                AND BINARY LOWER(TRIM(JSON_UNQUOTE(
-                   JSON_EXTRACT(sr.cleaned_data, \'$."Scholarship name"\')
+                   JSON_EXTRACT(
+                       sr.cleaned_data,
+                       \'$."Scholarship name"\'
+                   )
                ))) = BINARY LOWER(TRIM(:name))
                AND ib.batch_status IN ("staged", "validated")
                AND sr.validation_status IN ("Ready", "Warning")
@@ -105,18 +127,19 @@ function stageScholarshipCSV(string $filePath, string $originalFilename): int
 
         $rowStmt = $pdo->prepare(
             'INSERT INTO import_staging_rows
-             (import_batch_id, `row_number`, raw_data, cleaned_data,
-              validation_status, validation_message, duplicate_scholarship_id)
+             (import_batch_id, `row_number`, raw_data,
+              cleaned_data, validation_status,
+              validation_message, duplicate_scholarship_id)
              VALUES
-             (:batch_id, :row_number, :raw_data, :cleaned_data,
-              :status, :message, :duplicate_id)'
+             (:batch_id, :row_number, :raw_data,
+              :cleaned_data, :status, :message, :duplicate_id)'
         );
 
         $counts = [
             'Ready' => 0,
             'Warning' => 0,
             'Duplicate' => 0,
-            'Error' => 0,
+            'Error' => 0
         ];
 
         foreach ($rows as $row) {
@@ -127,7 +150,6 @@ function stageScholarshipCSV(string $filePath, string $originalFilename): int
             $message = $result['message'];
             $duplicateId = null;
 
-            // Explicit row attribution takes precedence over filename.
             $rawStudent = trim((string) (
                 $row['data']['Contributing student'] ?? ''
             ));
@@ -138,9 +160,12 @@ function stageScholarshipCSV(string $filePath, string $originalFilename): int
 
             $cleaned['contributing_student'] = $rowStudent;
 
-            if ($rowStudent === null &&
-                in_array($status, ['Ready', 'Warning'], true)) {
+            if (
+                $rowStudent === null &&
+                in_array($status, ['Ready', 'Warning'], true)
+            ) {
                 $status = 'Warning';
+
                 $message = trim(
                     $message . ' Contributing student unknown.'
                 );
@@ -149,48 +174,93 @@ function stageScholarshipCSV(string $filePath, string $originalFilename): int
             $url = $cleaned['normalized_url'];
             $name = $cleaned['Scholarship name'];
 
-            // Combine URL and name into one duplicate key.
             $duplicateKey = json_encode([
                 $url,
                 mb_strtolower(trim($name), 'UTF-8')
             ], JSON_THROW_ON_ERROR);
 
-            // Only perform duplicate checks on valid URLs.
             if ($url !== null && $status !== 'Error') {
-                $duplicateId = findExistingScholarship($pdo, $url, $name);
+                $duplicateId = findExistingScholarship(
+                    $pdo,
+                    $url,
+                    $name
+                );
 
                 $stagedDuplicateStmt->execute([
                     ':url' => $url,
                     ':name' => $name
                 ]);
+
                 $stagedId = $stagedDuplicateStmt->fetchColumn();
 
-                if (isset($seenKeys[$duplicateKey]) ||
+                if (
+                    isset($seenKeys[$duplicateKey]) ||
                     $duplicateId !== null ||
-                    $stagedId !== false) {
+                    $stagedId !== false
+                ) {
                     $status = 'Duplicate';
+
                     $message = trim(
-                        $message . ' Duplicate official URL and scholarship name.'
+                        $message .
+                        ' Duplicate official URL and scholarship name.'
                     );
                 }
 
+                // Flag shared URLs even when scholarship names differ.
+                if ($status !== 'Duplicate') {
+                    $existingUrlStmt->execute([
+                        ':url' => $url,
+                        ':status' => 'active'
+                    ]);
+
+                    $existingUrlId =
+                        $existingUrlStmt->fetchColumn();
+
+                    $stagedUrlStmt->execute([
+                        ':url' => $url
+                    ]);
+
+                    $stagedUrlId =
+                        $stagedUrlStmt->fetchColumn();
+
+                    if (
+                        isset($seenUrls[$url]) ||
+                        $existingUrlId !== false ||
+                        $stagedUrlId !== false
+                    ) {
+                        $status = 'Warning';
+
+                        $message = trim(
+                            $message .
+                            ' Duplicate official URL with a different scholarship name. ' .
+                            'Verify that this is a separate award before committing.'
+                        );
+                    }
+                }
+
                 $seenKeys[$duplicateKey] = true;
+                $seenUrls[$url] = true;
             }
 
             $rowStmt->execute([
                 ':batch_id' => $batchId,
                 ':row_number' => $row['row_number'],
+
                 ':raw_data' => json_encode(
                     $row['data'],
-                    JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE
+                    JSON_THROW_ON_ERROR |
+                    JSON_INVALID_UTF8_SUBSTITUTE
                 ),
+
                 ':cleaned_data' => json_encode(
                     $cleaned,
-                    JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE
+                    JSON_THROW_ON_ERROR |
+                    JSON_INVALID_UTF8_SUBSTITUTE
                 ),
+
                 ':status' => $status,
                 ':message' => $message,
-                ':duplicate_id' => $duplicateId,
+                ':duplicate_id' => $duplicateId
             ]);
 
             $counts[$status]++;
@@ -212,7 +282,7 @@ function stageScholarshipCSV(string $filePath, string $originalFilename): int
             ':warning' => $counts['Warning'],
             ':duplicates' => $counts['Duplicate'],
             ':errors' => $counts['Error'],
-            ':batch_id' => $batchId,
+            ':batch_id' => $batchId
         ]);
 
         $pdo->commit();
@@ -228,7 +298,6 @@ function stageScholarshipCSV(string $filePath, string $originalFilename): int
     }
 }
 
-// Convert a scholarship's school-level description to our database enum.
 function importSchoolLevel(string $value): ?string
 {
     $text = strtolower(cleanImportText($value));
@@ -237,7 +306,10 @@ function importSchoolLevel(string $value): ?string
         return 'Both';
     }
 
-    if (str_contains($text, 'middle') && str_contains($text, 'high')) {
+    if (
+        str_contains($text, 'middle') &&
+        str_contains($text, 'high')
+    ) {
         return 'Both';
     }
 
@@ -252,14 +324,12 @@ function importSchoolLevel(string $value): ?string
     return null;
 }
 
-// Commit all eligible records from one validated import batch.
 function commitScholarshipBatch(int $batchId): int
 {
     $pdo = getDBConnection();
     $pdo->beginTransaction();
 
     try {
-        // Lock the batch to prevent two simultaneous commits.
         $batchStmt = $pdo->prepare(
             'SELECT batch_status, contributing_student
              FROM import_batches
@@ -271,7 +341,9 @@ function commitScholarshipBatch(int $batchId): int
         $batch = $batchStmt->fetch();
 
         if (!$batch || $batch['batch_status'] !== 'validated') {
-            throw new RuntimeException('This batch is not ready to commit.');
+            throw new RuntimeException(
+                'This batch is not ready to commit.'
+            );
         }
 
         $rowStmt = $pdo->prepare(
@@ -301,12 +373,15 @@ function commitScholarshipBatch(int $batchId): int
         );
 
         $insertProviderStmt = $pdo->prepare(
-            'INSERT INTO providers (provider_name, provider_type_id)
+            'INSERT INTO providers
+             (provider_name, provider_type_id)
              VALUES (?, ?)'
         );
 
         $stateStmt = $pdo->prepare(
-            'SELECT state_id FROM states WHERE state_code = ?'
+            'SELECT state_id
+             FROM states
+             WHERE state_code = ?'
         );
 
         $insertStmt = $pdo->prepare(
@@ -344,16 +419,31 @@ function commitScholarshipBatch(int $batchId): int
                 created_by,
                 updated_by
              ) VALUES (
-                ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+                ?, ?, ?, ?, ?, ?, ?, ?,
+                ?, ?, ?, ?, ?, ?, ?, ?,
+                ?, ?, ?, ?, ?, ?, ?, ?,
+                ?, ?, ?, ?, ?, ?, ?, ?
              )'
         );
 
         $gradeStmt = $pdo->prepare(
-            'INSERT INTO scholarship_grades (scholarship_id, grade_id)
+            'INSERT INTO scholarship_grades
+             (scholarship_id, grade_id)
              SELECT ?, grade_id
              FROM grade_levels
              WHERE grade_number = ?'
+        );
+
+        $categoryLinkStmt = $pdo->prepare(
+            'INSERT IGNORE INTO scholarship_categories
+             (scholarship_id, category_id)
+             VALUES (?, ?)'
+        );
+
+        $fieldLinkStmt = $pdo->prepare(
+            'INSERT IGNORE INTO scholarship_fields
+             (scholarship_id, field_id)
+             VALUES (?, ?)'
         );
 
         $committed = 0;
@@ -366,14 +456,15 @@ function commitScholarshipBatch(int $batchId): int
                 JSON_THROW_ON_ERROR
             );
 
-            // Older staged batches may only have batch attribution.
-            $rowStudent = array_key_exists('contributing_student', $data)
+            $rowStudent = array_key_exists(
+                'contributing_student',
+                $data
+            )
                 ? $data['contributing_student']
                 : importCanonicalStudent(
                     $batch['contributing_student'] ?? null
                 );
 
-            // Assign national themes only to national scholarships.
             $themeId = null;
 
             if (($data['classification'] ?? '') === 'National') {
@@ -381,20 +472,31 @@ function commitScholarshipBatch(int $batchId): int
                     $rowStudent
                 );
 
-                $themeId = importNationalThemeId($pdo, $assignedTheme);
+                $themeId = importNationalThemeId(
+                    $pdo,
+                    $assignedTheme
+                );
             }
 
             $url = $data['normalized_url'];
 
-            // Check again because other batches may have committed since staging.
-            if (findExistingScholarship($pdo, $url, $data['Scholarship name']) !== null) {
+            if (
+                findExistingScholarship(
+                    $pdo,
+                    $url,
+                    $data['Scholarship name']
+                ) !== null
+            ) {
                 throw new RuntimeException(
                     'A matching scholarship URL and name already exist. Revalidate this batch.'
                 );
             }
 
-            $providerName = $data['Scholarship provider/organization'];
-            $providerTypeName = $data['Provider type'] ?: 'Other';
+            $providerName =
+                $data['Scholarship provider/organization'];
+
+            $providerTypeName =
+                $data['Provider type'] ?: 'Other';
 
             $providerTypeStmt->execute([$providerTypeName]);
             $providerTypeId = $providerTypeStmt->fetchColumn();
@@ -405,20 +507,29 @@ function commitScholarshipBatch(int $batchId): int
             }
 
             if ($providerTypeId === false) {
-                throw new RuntimeException('Provider type could not be resolved.');
+                throw new RuntimeException(
+                    'Provider type could not be resolved.'
+                );
             }
 
-            $providerStmt->execute([$providerName, $providerTypeId]);
+            $providerStmt->execute([
+                $providerName,
+                $providerTypeId
+            ]);
+
             $providerId = $providerStmt->fetchColumn();
 
             if ($providerId === false) {
-                $insertProviderStmt->execute([$providerName, $providerTypeId]);
+                $insertProviderStmt->execute([
+                    $providerName,
+                    $providerTypeId
+                ]);
+
                 $providerId = $pdo->lastInsertId();
             }
 
             $stateCode = $data['state_code'];
 
-            // National scholarships use the National state reference.
             if ($data['classification'] === 'National') {
                 $stateCode = 'NA';
             }
@@ -427,11 +538,16 @@ function commitScholarshipBatch(int $batchId): int
 
             if ($stateCode !== null) {
                 $stateStmt->execute([$stateCode]);
+
                 $result = $stateStmt->fetchColumn();
-                $stateId = $result === false ? null : (int) $result;
+
+                $stateId = $result === false
+                    ? null
+                    : (int) $result;
             }
 
             $award = $data['Award amount_numeric'];
+
             $schoolLevel = importSchoolLevel(
                 $data['Middle school / high school / both']
             );
@@ -449,9 +565,19 @@ function commitScholarshipBatch(int $batchId): int
                 $award,
                 $award,
                 $themeId,
-                importNumberOfAwards($data['Number of awards (if known)']),
-                importMinimumGpa($data['Minimum GPA (if any)']),
-                importApplicationMethod($data['Application method']),
+
+                importNumberOfAwards(
+                    $data['Number of awards (if known)']
+                ),
+
+                importMinimumGpa(
+                    $data['Minimum GPA (if any)']
+                ),
+
+                importApplicationMethod(
+                    $data['Application method']
+                ),
+
                 $data['Application open date (if known)_date'],
                 $data['Application deadline_date'],
                 $data['Renewable (Yes/No/Unknown)_normalized'],
@@ -465,25 +591,30 @@ function commitScholarshipBatch(int $batchId): int
                 $data['Leadership requirement_normalized'],
                 $data['Other major eligibility requirements'],
                 $data['Verification date_date'],
+
                 importPreservedNotes($data),
+
                 $rowStudent,
-                // Record the administrator committing the scholarship.
                 current_user_id(),
-                current_user_id(),
+                current_user_id()
             ]);
 
             $scholarshipId = (int) $pdo->lastInsertId();
 
-            // Save eligible grade levels in the many-to-many table.
             foreach ($data['grades'] as $grade) {
-                $gradeStmt->execute([$scholarshipId, $grade]);
+                $gradeStmt->execute([
+                    $scholarshipId,
+                    $grade
+                ]);
             }
 
-            // Link the scholarship to its categories.
-            foreach (importReferenceValues(
-                $data['Scholarship category']
-            ) as $categoryName) {
+            // Normalize and link scholarship categories.
+            $categories = importNormalizedReferences(
+                'categories',
+                (string) ($data['Scholarship category'] ?? '')
+            );
 
+            foreach ($categories as $categoryName) {
                 $categoryId = importReferenceId(
                     $pdo,
                     'categories',
@@ -491,21 +622,20 @@ function commitScholarshipBatch(int $batchId): int
                 );
 
                 if ($categoryId !== null) {
-                    $linkStmt = $pdo->prepare(
-                        'INSERT IGNORE INTO scholarship_categories
-                         (scholarship_id, category_id)
-                         VALUES (?, ?)'
-                    );
-
-                    $linkStmt->execute([$scholarshipId, $categoryId]);
+                    $categoryLinkStmt->execute([
+                        $scholarshipId,
+                        $categoryId
+                    ]);
                 }
             }
 
-            // Link the scholarship to its fields of study.
-            foreach (importReferenceValues(
-                $data['Field/area of interest']
-            ) as $fieldName) {
+            // Normalize and link fields of study.
+            $fields = importNormalizedReferences(
+                'fields_of_study',
+                (string) ($data['Field/area of interest'] ?? '')
+            );
 
+            foreach ($fields as $fieldName) {
                 $fieldId = importReferenceId(
                     $pdo,
                     'fields_of_study',
@@ -513,20 +643,16 @@ function commitScholarshipBatch(int $batchId): int
                 );
 
                 if ($fieldId !== null) {
-                    $linkStmt = $pdo->prepare(
-                        'INSERT IGNORE INTO scholarship_fields
-                         (scholarship_id, field_id)
-                         VALUES (?, ?)'
-                    );
-
-                    $linkStmt->execute([$scholarshipId, $fieldId]);
+                    $fieldLinkStmt->execute([
+                        $scholarshipId,
+                        $fieldId
+                    ]);
                 }
             }
 
             $committed++;
         }
 
-        // Mark the batch committed only after all inserts succeed.
         $updateStmt = $pdo->prepare(
             'UPDATE import_batches
              SET batch_status = "committed",
@@ -536,10 +662,9 @@ function commitScholarshipBatch(int $batchId): int
 
         $updateStmt->execute([$batchId]);
 
-        // Record the successful import in the same transaction.
         $auditStmt = $pdo->prepare(
             'INSERT INTO audit_log
-                (user_id, action, entity_type, entity_id, details)
+             (user_id, action, entity_type, entity_id, details)
              VALUES (?, ?, ?, ?, ?)'
         );
 
@@ -548,6 +673,7 @@ function commitScholarshipBatch(int $batchId): int
             'import',
             'import_batch',
             $batchId,
+
             json_encode([
                 'import_batch_id' => $batchId,
                 'scholarships_imported' => $committed
@@ -567,15 +693,12 @@ function commitScholarshipBatch(int $batchId): int
     }
 }
 
-// Roll back all scholarships imported by one committed batch.
-// This operation does not affect scholarships from other batches.
 function rollbackScholarshipBatch(int $batchId): int
 {
     $pdo = getDBConnection();
     $pdo->beginTransaction();
 
     try {
-        // Lock the batch so its status cannot change during rollback.
         $batchStmt = $pdo->prepare(
             'SELECT batch_status
              FROM import_batches
@@ -592,7 +715,6 @@ function rollbackScholarshipBatch(int $batchId): int
             );
         }
 
-        // Identify scholarships belonging to this import batch.
         $idsStmt = $pdo->prepare(
             'SELECT scholarship_id
              FROM scholarships
@@ -601,13 +723,12 @@ function rollbackScholarshipBatch(int $batchId): int
         );
 
         $idsStmt->execute([$batchId]);
+
         $scholarshipIds = array_map(
             'intval',
             $idsStmt->fetchAll(PDO::FETCH_COLUMN)
         );
 
-        // Delete related records before deleting scholarships.
-        // Foreign keys require dependent records to be removed first.
         foreach ([
             'scholarship_grades',
             'scholarship_categories',
@@ -615,7 +736,8 @@ function rollbackScholarshipBatch(int $batchId): int
             'saved_scholarships'
         ] as $table) {
             $stmt = $pdo->prepare(
-                "DELETE FROM {$table} WHERE scholarship_id = ?"
+                "DELETE FROM {$table}
+                 WHERE scholarship_id = ?"
             );
 
             foreach ($scholarshipIds as $id) {
@@ -623,15 +745,15 @@ function rollbackScholarshipBatch(int $batchId): int
             }
         }
 
-        // Remove the imported scholarships.
         $deleteStmt = $pdo->prepare(
-            'DELETE FROM scholarships WHERE import_batch_id = ?'
+            'DELETE FROM scholarships
+             WHERE import_batch_id = ?'
         );
 
         $deleteStmt->execute([$batchId]);
+
         $deletedCount = $deleteStmt->rowCount();
 
-        // Preserve the batch and its staging rows for import history.
         $updateStmt = $pdo->prepare(
             'UPDATE import_batches
              SET batch_status = "rolled_back",
@@ -641,10 +763,9 @@ function rollbackScholarshipBatch(int $batchId): int
 
         $updateStmt->execute([$batchId]);
 
-        // Record the successful rollback before committing.
         $auditStmt = $pdo->prepare(
             'INSERT INTO audit_log
-                (user_id, action, entity_type, entity_id, details)
+             (user_id, action, entity_type, entity_id, details)
              VALUES (?, ?, ?, ?, ?)'
         );
 
@@ -653,6 +774,7 @@ function rollbackScholarshipBatch(int $batchId): int
             'rollback',
             'import_batch',
             $batchId,
+
             json_encode([
                 'import_batch_id' => $batchId,
                 'scholarships_removed' => $deletedCount
@@ -672,8 +794,10 @@ function rollbackScholarshipBatch(int $batchId): int
     }
 }
 
-// Preserve descriptive scholarship values that cannot be stored
-// in numeric or date columns without losing information.
+/*
+ * Preserve original spreadsheet information.
+ */
+
 function importPreservedNotes(array $data): string
 {
     $notes = cleanImportText($data['Notes'] ?? '');
@@ -682,30 +806,69 @@ function importPreservedNotes(array $data): string
     foreach ([
         'Award amount' => 'Award amount_numeric',
         'Maximum potential value' => 'Maximum potential value_numeric',
-        'Application open date (if known)' => 'Application open date (if known)_date',
+        'Application open date (if known)' =>
+            'Application open date (if known)_date',
         'Application deadline' => 'Application deadline_date'
     ] as $originalField => $normalizedField) {
 
-        $original = cleanImportText($data[$originalField] ?? '');
+        $original = cleanImportText(
+            $data[$originalField] ?? ''
+        );
+
         $normalized = $data[$normalizedField] ?? null;
 
-        // Preserve descriptions that cannot be converted.
         if ($original !== '' && $normalized === null) {
             $additional[] = $originalField . ': ' . $original;
         }
     }
 
+    foreach ([
+        'Scholarship category' => 'categories',
+        'Field/area of interest' => 'fields_of_study'
+    ] as $originalField => $table) {
+
+        $original = cleanImportText(
+            $data[$originalField] ?? ''
+        );
+
+        if ($original === '') {
+            continue;
+        }
+
+        $normalized = importNormalizedReferences(
+            $table,
+            $original
+        );
+
+        if (
+            importReferenceValues($original) !== $normalized
+        ) {
+            $additional[] = $originalField . ': ' . $original;
+        }
+    }
+
+    $applicationMethod = cleanImportText(
+        $data['Application method'] ?? ''
+    );
+
+    if (
+        $applicationMethod !== '' &&
+        $applicationMethod !==
+            importApplicationMethod($applicationMethod)
+    ) {
+        $additional[] =
+            'Application method: ' . $applicationMethod;
+    }
+
     if ($additional !== []) {
         $notes .= ($notes !== '' ? "\n\n" : '')
-            . 'Original spreadsheet values:' . "\n"
+            . "Original spreadsheet values:\n"
             . implode("\n", $additional);
     }
 
     return $notes;
 }
 
-// Convert a number of awards into an integer.
-// Descriptions such as "Varies" remain null.
 function importNumberOfAwards(mixed $value): ?int
 {
     $text = cleanImportText($value);
@@ -720,13 +883,14 @@ function importNumberOfAwards(mixed $value): ?int
         return null;
     }
 
-    $result = filter_var($number, FILTER_VALIDATE_INT);
+    $result = filter_var(
+        $number,
+        FILTER_VALIDATE_INT
+    );
 
     return $result === false ? null : $result;
 }
 
-// Convert a minimum GPA into a numeric value.
-// Unknown or descriptive requirements remain null.
 function importMinimumGpa(mixed $value): ?float
 {
     $text = cleanImportText($value);
@@ -744,8 +908,6 @@ function importMinimumGpa(mixed $value): ?float
     return $gpa;
 }
 
-// Convert application instructions into the database enum.
-// The full original instructions will also be preserved in notes.
 function importApplicationMethod(mixed $value): ?string
 {
     $text = strtolower(cleanImportText($value));
@@ -754,9 +916,11 @@ function importApplicationMethod(mixed $value): ?string
         return null;
     }
 
-    if (str_contains($text, 'online') ||
+    if (
+        str_contains($text, 'online') ||
         str_contains($text, 'website') ||
-        str_contains($text, 'portal')) {
+        str_contains($text, 'portal')
+    ) {
         return 'Online Form';
     }
 
@@ -764,18 +928,586 @@ function importApplicationMethod(mixed $value): ?string
         return 'Email';
     }
 
-    if (str_contains($text, 'mail') ||
-        str_contains($text, 'postal')) {
+    if (
+        str_contains($text, 'mail') ||
+        str_contains($text, 'postal')
+    ) {
         return 'Mail';
     }
 
     return 'Other';
 }
 
-// Find an existing reference value or create it when missing.
-// Only the two approved lookup tables may be used here.
-function importReferenceId(PDO $pdo, string $table, string $value): ?int
+/*
+ * Standardized reference mappings.
+ *
+ * Known classifications map to the existing reference labels.
+ * Compound classifications may map to multiple labels.
+ * Unknown classifications are preserved rather than guessed.
+ */
+
+function importReferenceAliases(string $table): array
 {
+    static $maps = null;
+
+    if ($maps === null) {
+        $maps = [
+            'categories' => [],
+            'fields_of_study' => []
+        ];
+
+        $categoryGroups = [
+            'Merit-Based' => [
+                'merit',
+                'academic merit',
+                'academic achievement',
+                'academic / merit-based',
+                'merit-based / academic',
+                'character / integrity / academic merit',
+                'talent / merit / competition'
+            ],
+
+            'Need-Based' => [
+                'need based',
+                'financial need',
+                'need-based state grant'
+            ],
+
+            'Merit-Based|Need-Based' => [
+                'need-based / merit-based',
+                'merit / need',
+                'need / merit',
+                'need/merit',
+                'need-based, merit',
+                'academic achievement / need',
+                'merit / financial need',
+                'financial need / academic merit',
+                'merit + need-based (academic enrichment and advising)'
+            ],
+
+            'Merit-Based|Leadership' => [
+                'merit / leadership',
+                'merit & leadership'
+            ],
+
+            'Merit-Based|Need-Based|Leadership' => [
+                'academic merit / financial need / leadership'
+            ],
+
+            'Merit-Based|STEM|Community Service' => [
+                'academic merit / stem / community service'
+            ],
+
+            'Merit-Based|Need-Based|STEM' => [
+                'need-based, merit, stem'
+            ],
+
+            'Merit-Based|STEM' => [
+                'stem, merit',
+                'stem / academic merit'
+            ],
+
+            'Need-Based|STEM' => [
+                'need-based, stem'
+            ],
+
+            'Merit-Based|Need-Based|Community Service' => [
+                'need-based, merit, community service'
+            ],
+
+            'Need-Based|Leadership' => [
+                'need-based / leadership'
+            ],
+
+            'Leadership|Community Service' => [
+                'leadership / community service'
+            ],
+
+            'Arts' => [
+                'arts (fine arts)',
+                'art / design',
+                'arts, music, and design',
+                'arts-leaning, any field'
+            ],
+
+            'Athletics' => [
+                'athletic/interest-based (swimming)',
+                'athletics / academic'
+            ],
+
+            'Leadership' => [
+                'leadership / student voice',
+                'academic / community leadership',
+                'passion / leadership'
+            ],
+
+            'Education' => [
+                'education and teaching'
+            ],
+
+            'Need-Based|First-generation college students' => [
+                'need-based, first-generation'
+            ],
+
+            'Merit-Based|Need-Based|First-generation college students' => [
+                'need-based, first-generation, merit'
+            ],
+
+            'Need-Based|Career and Technical Education' => [
+                'need-based, career and technical'
+            ],
+
+            'Merit-Based|Faith-based' => [
+                'faith-based, merit'
+            ],
+
+            'Essay and Contest' => [
+                'essay-based',
+                'essay/contest',
+                'essay contest',
+                'essay contest / academic',
+                'based on essay and foreign language/cultural enrichment'
+            ],
+
+            'Local Community' => [
+                'local community scholarship',
+                'local community scholarship (4-h / community involvement)',
+                'local community scholarship (bemidji area)',
+                'community / general',
+                'local chapter scholarships (multiple awards)',
+                'local residents'
+            ],
+
+            'Foster and Adoptive Youth' => [
+                'foster/kinship/adoptive youth',
+                'foster youth - flexible educational support'
+            ],
+
+            'Foster and Adoptive Youth|Need-Based' => [
+                'foster youth - need and support (mentoring + aid)',
+                'need-based (adopted/foster care to guardianship)',
+                'need-based gap funding (foster care)'
+            ],
+
+            'Foster and Adoptive Youth|Career and Technical Education' => [
+                'foster youth - trade/vocational'
+            ],
+
+            'Career and Technical Education' => [
+                'career-focused (construction and remodeling trades)',
+                'career-focused (construction trades)',
+                'skilled trades',
+                'ffa / agriculture / career and technical education'
+            ],
+
+            'Sweepstakes' => [
+                'sweepstakes / college planning'
+            ],
+
+            'STEM|Arts' => [
+                'steam'
+            ],
+
+            'Industry and Career-Specific' => [
+                'academic / career-specific',
+                'agriculture / career-specific',
+                'business / public policy',
+                'career-focused (agriculture)',
+                'career-focused (civil service)',
+                'career-focused (engineering, trades, technology)',
+                'career-focused (healthcare, agriculture, finance)',
+                'career-focused (transportation workforce)',
+                'industry-affiliated (food industry)',
+                'nursing'
+            ],
+
+            'Industry and Career-Specific|Diversity and Identity' => [
+                'career-focused (transportation; women)',
+                'diversity / career-specific'
+            ],
+
+            'Industry and Career-Specific|Merit-Based' => [
+                'career-specific / merit'
+            ],
+
+            'Civic engagement|Leadership' => [
+                'civic / youth leadership'
+            ],
+
+            'Community Service|Essay and Contest' => [
+                'community service, essay/contest'
+            ],
+
+            'Diversity and Identity' => [
+                'diversity / lgbtq+',
+                'heritage or identity',
+                'identity-based',
+                'lgbtq+',
+                'lgbtq+ / ally'
+            ],
+
+            'Education and Postsecondary Access' => [
+                'dual enrollment',
+                'last-dollar / access',
+                'last-dollar tuition scholarship (state program)',
+                'need to be atteding select college',
+                'postsecondary education',
+                'state grant / scholarship'
+            ],
+
+            'STEM' => [
+                'engineering',
+                'technology',
+                'stem / academic'
+            ],
+
+            'Essay and Contest|Civic engagement' => [
+                'essay / civic engagement'
+            ],
+
+            'Faith-based|Diversity and Identity|Need-Based' => [
+                'faith-based, heritage or identity, need-based'
+            ],
+
+            'Leadership|Community Service|Diversity and Identity' => [
+                'leadership / community service / minority'
+            ],
+
+            'STEM|Diversity and Identity' => [
+                'memorial / stem (female students)',
+                'stem / diversity'
+            ],
+
+            'Merit-Based|Family and Membership Affiliation' => [
+                'merit / family affiliation'
+            ],
+
+            'Merit-Based|Need-Based|Diversity and Identity' => [
+                'merit-based / need-based / minority',
+                'need-based / merit-based / minority'
+            ],
+
+            'Need-Based|Diversity and Identity' => [
+                'need-based / asian heritage',
+                'need-based grant (students of color)'
+            ],
+
+            'Need-Based|Overcoming Adversity' => [
+                'need-based / overcoming adversity'
+            ],
+
+            'Unknown' => [
+                'none'
+            ],
+
+            'Family and Membership Affiliation' => [
+                'other (affiliation)',
+                'union member dependent / academic'
+            ],
+
+            'Other' => [
+                'other (drawing)'
+            ]
+        ];
+
+        $fieldGroups = [
+            'General / Any Field' => [
+                'any',
+                'general',
+                'general / any',
+                'all academic fields',
+                'all fields',
+                'any / undecided',
+                'general (any major)',
+                'general academic study'
+            ],
+
+            'Education' => [
+                'education / teaching',
+                'teaching and education',
+                'education / first generation'
+            ],
+
+            'Healthcare' => [
+                'healthcare & medicine',
+                'healthcare-related fields',
+                'allied health sciences'
+            ],
+
+            'Skilled Trades' => [
+                'construction trades',
+                'construction and related trades',
+                'skilled trades / technical',
+                'skilled trades / technical professions',
+                'skilled trades and technical',
+                'skilled trades (vocational-technical, trade school or two-year college)',
+                'technical, vocational or trade study',
+                'career and technical education',
+                'any (cte)',
+                'trade/certificate programs'
+            ],
+
+            'Engineering' => [
+                'engineering (toyota scholarships)'
+            ],
+
+            'Engineering|Technology' => [
+                'engineering technology'
+            ],
+
+            'Computer Science' => [
+                'artificial intelligence'
+            ],
+
+            'Engineering|Computer Science|Technology|Science|Mathematics' => [
+                'engineering, computer science and it, science (general), math'
+            ],
+
+            'Science|Mathematics|Engineering|Computer Science|Technology|Business' => [
+                'science (general), math, engineering, computer science and it, business and finance'
+            ],
+
+            'Science|Engineering|Technology' => [
+                'science, engineering, technology'
+            ],
+
+            'STEM|Science|Technology|Engineering|Mathematics' => [
+                'science, technology, engineering, math',
+                'science, technology, engineering, mathematics'
+            ],
+
+            'STEM|Science|Technology|Engineering|Mathematics|Arts' => [
+                'science, technology, engineering, arts and mathematics'
+            ],
+
+            'STEM|Technology' => [
+                'stem / technology'
+            ],
+
+            'Science' => [
+                'physical science',
+                'scientific research'
+            ],
+
+            'Arts' => [
+                'fine arts (other art-related majors considered)',
+                'fine arts, music, theatre, design',
+                'visual arts',
+                'visual arts (photography; painting/drawing/mixed media/digital art)',
+                'instrumental music',
+                'instrumental or vocal music',
+                'music, dance',
+                'music, visual art, dance, drama',
+                'theatre performance',
+                'theatre technology and design'
+            ],
+
+            'Business' => [
+                'business & finance (retail)',
+                'business (retail)',
+                'business (school-based enterprise)',
+                'entrepreneurship / business',
+                'business, marketing, entrepreneurship, finance, hospitality'
+            ],
+
+            'Business|Skilled Trades' => [
+                'business, career and technical education'
+            ],
+
+            'Business|Technology' => [
+                'business, technology and career education'
+            ],
+
+            'Aerospace|STEM|Science' => [
+                'aerospace, stem, astronomy'
+            ],
+
+            'Agriculture' => [
+                'agriculture / forestry / natural resources',
+                'agriculture, commercial fishing, forest products industries'
+            ],
+
+            'Agriculture|Education|Business' => [
+                'agriculture, agricultural education, agri-related business'
+            ],
+
+            'Arts|Education' => [
+                'arts education',
+                'music instruction'
+            ],
+
+            'Communications and Journalism' => [
+                'broadcast journalism / communications',
+                'communication / public speaking',
+                'professional communication',
+                'public speaking / communications',
+                'writing, journalism, and communications'
+            ],
+
+            'Finance and Accounting' => [
+                'accounting / finance and accounting'
+            ],
+
+            'Business|Finance and Accounting|Social Sciences' => [
+                'business, finance, economics, public policy'
+            ],
+
+            'Entrepreneurship|Finance and Accounting|Hospitality|Business' => [
+                'entrepreneurship, finance, hospitality, management, marketing'
+            ],
+
+            'Business|Finance and Accounting|Hospitality' => [
+                'marketing, finance, hospitality, business',
+                'marketing, finance, hospitality, management'
+            ],
+
+            'Real estate-related studies' => [
+                'property management / multifamily housing'
+            ],
+
+            'Nursing|Healthcare|Agriculture|Finance and Accounting' => [
+                'nursing/direct-care healthcare, agriculture, finance'
+            ],
+
+            'Humanities' => [
+                'foreign languages and literatures'
+            ],
+
+            'Humanities|Communications and Journalism' => [
+                'writing / humanities'
+            ],
+
+            'Arts|Humanities' => [
+                'music, art, theatre, language arts'
+            ],
+
+            'STEM|Science|Technology|Engineering|Mathematics|Arts|Humanities' => [
+                'science, technology, engineering, mathematics, literature, music, philosophy, outside the box'
+            ],
+
+            'STEM|Healthcare' => [
+                'stemm programs'
+            ],
+
+            'Transportation|Engineering|Mathematics|Social Sciences' => [
+                'transportation (civil engineering, planning, math, geography, economics, public policy)'
+            ],
+
+            'Athletics' => [
+                'swimming, diving, synchronized swimming'
+            ],
+
+            'Leadership' => [
+                'student government / leadership',
+                'leadership / service',
+                'leadership / social impact',
+                'leadership, community service'
+            ]
+        ];
+
+        foreach ([
+            'categories' => $categoryGroups,
+            'fields_of_study' => $fieldGroups
+        ] as $referenceTable => $groups) {
+
+            foreach ($groups as $targets => $aliases) {
+                $targetValues = explode('|', $targets);
+
+                foreach ($aliases as $alias) {
+                    $key = importReferenceKey($alias);
+
+                    $maps[$referenceTable][$key] =
+                        $targetValues;
+                }
+            }
+        }
+    }
+
+    if (!isset($maps[$table])) {
+        throw new InvalidArgumentException(
+            'Unsupported reference table.'
+        );
+    }
+
+    return $maps[$table];
+}
+
+/*
+ * Normalize capitalization, whitespace, and dash variations
+ * before comparing classification aliases.
+ */
+
+function importReferenceKey(string $value): string
+{
+    $value = cleanImportText($value);
+
+    $value = str_replace(
+        ['–', '—', '−', '‑'],
+        '-',
+        $value
+    );
+
+    $value = preg_replace(
+        '/\s*\/\s*/u',
+        '/',
+        $value
+    ) ?? $value;
+
+    $value = preg_replace(
+        '/\s*,\s*/u',
+        ', ',
+        $value
+    ) ?? $value;
+
+    return mb_strtolower(
+        trim($value),
+        'UTF-8'
+    );
+}
+
+/*
+ * Expand compound classifications into standardized values.
+ */
+
+function importNormalizedReferences(
+    string $table,
+    string $value
+): array {
+    $aliases = importReferenceAliases($table);
+    $values = [];
+
+    foreach (importReferenceValues($value) as $part) {
+        $key = importReferenceKey($part);
+
+        $mappedValues = $aliases[$key] ?? [$part];
+
+        foreach ($mappedValues as $mappedValue) {
+            $mappedValue = cleanImportText($mappedValue);
+
+            if ($mappedValue === '') {
+                continue;
+            }
+
+            $normalizedKey = importReferenceKey(
+                $mappedValue
+            );
+
+            $values[$normalizedKey] = $mappedValue;
+        }
+    }
+
+    return array_values($values);
+}
+
+/*
+ * Resolve a reference ID using an allowlisted table.
+ */
+
+function importReferenceId(
+    PDO $pdo,
+    string $table,
+    string $value
+): ?int {
     $value = cleanImportText($value);
 
     if ($value === '') {
@@ -783,18 +1515,45 @@ function importReferenceId(PDO $pdo, string $table, string $value): ?int
     }
 
     $tables = [
-        'categories' => ['category_id', 'category_name'],
-        'fields_of_study' => ['field_id', 'field_name'],
+        'categories' => [
+            'category_id',
+            'category_name'
+        ],
+
+        'fields_of_study' => [
+            'field_id',
+            'field_name'
+        ]
     ];
 
     if (!isset($tables[$table])) {
-        throw new InvalidArgumentException('Unsupported reference table.');
+        throw new InvalidArgumentException(
+            'Unsupported reference table.'
+        );
+    }
+
+    // Preserve compatibility with existing single-value callers.
+    $aliases = importReferenceAliases($table);
+    $key = importReferenceKey($value);
+
+    if (isset($aliases[$key])) {
+        $mappedValues = $aliases[$key];
+
+        if (count($mappedValues) === 1) {
+            $value = $mappedValues[0];
+        } else {
+            throw new InvalidArgumentException(
+                'Compound reference values must be normalized before resolving IDs.'
+            );
+        }
     }
 
     [$idColumn, $nameColumn] = $tables[$table];
 
-    if (mb_strlen($value) > 150) {
-        throw new RuntimeException('Reference value exceeds 150 characters.');
+    if (mb_strlen($value, 'UTF-8') > 150) {
+        throw new RuntimeException(
+            'Reference value exceeds 150 characters.'
+        );
     }
 
     $select = $pdo->prepare(
@@ -805,14 +1564,17 @@ function importReferenceId(PDO $pdo, string $table, string $value): ?int
     );
 
     $select->execute([$value]);
+
     $existingId = $select->fetchColumn();
 
     if ($existingId !== false) {
         return (int) $existingId;
     }
 
+    // Preserve genuinely new classifications.
     $insert = $pdo->prepare(
-        "INSERT INTO {$table} ({$nameColumn}) VALUES (?)"
+        "INSERT INTO {$table} ({$nameColumn})
+         VALUES (?)"
     );
 
     $insert->execute([$value]);
@@ -820,11 +1582,38 @@ function importReferenceId(PDO $pdo, string $table, string $value): ?int
     return (int) $pdo->lastInsertId();
 }
 
-// Split multiple categories or fields separated by semicolons.
-// Commas are preserved because some official category names contain them.
+/*
+ * Split reference values only at semicolons outside
+ * parentheses so descriptive classifications remain intact.
+ */
+
 function importReferenceValues(string $value): array
 {
-    $parts = explode(';', $value);
+    $parts = [];
+    $current = '';
+    $depth = 0;
+
+    $length = strlen($value);
+
+    for ($i = 0; $i < $length; $i++) {
+        $character = $value[$i];
+
+        if ($character === '(') {
+            $depth++;
+        } elseif ($character === ')') {
+            $depth = max(0, $depth - 1);
+        }
+
+        if ($character === ';' && $depth === 0) {
+            $parts[] = $current;
+            $current = '';
+        } else {
+            $current .= $character;
+        }
+    }
+
+    $parts[] = $current;
+
     $values = [];
 
     foreach ($parts as $part) {
@@ -838,10 +1627,14 @@ function importReferenceValues(string $value): array
     return array_values(array_unique($values));
 }
 
-// Resolve a national theme by its official name.
-// The theme name must already exist in the seeded reference table.
-function importNationalThemeId(PDO $pdo, ?string $themeName): ?int
-{
+/*
+ * Resolve national themes from seeded reference data.
+ */
+
+function importNationalThemeId(
+    PDO $pdo,
+    ?string $themeName
+): ?int {
     $themeName = cleanImportText($themeName);
 
     if ($themeName === '') {
@@ -856,6 +1649,7 @@ function importNationalThemeId(PDO $pdo, ?string $themeName): ?int
     );
 
     $stmt->execute([$themeName]);
+
     $themeId = $stmt->fetchColumn();
 
     if ($themeId === false) {

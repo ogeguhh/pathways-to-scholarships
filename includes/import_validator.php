@@ -109,28 +109,160 @@ function cleanImportDate(mixed $value): ?string
     return null;
 }
 
-// Extract grades 6 through 12 from common spreadsheet formats.
+// Normalize explicit grade numbers and common school-level descriptions.
+// Ambiguous eligibility remains empty for administrator review.
 function cleanImportGrades(mixed $value): array
 {
     $text = strtolower(cleanImportText($value));
+
+    if ($text === '') {
+        return [];
+    }
+
+    // Normalize punctuation and common abbreviations.
+    $text = str_replace(
+        ['–', '—', '−'],
+        '-',
+        $text
+    );
+
+    $text = preg_replace(
+        '/\bhigh[- ]school\b/u',
+        'high school',
+        $text
+    ) ?? $text;
+
     $grades = [];
 
-    if (preg_match('/\b(?:grades?|gr)\s*(\d{1,2})\s*(?:-|–|to)\s*(\d{1,2})\b/u', $text, $match)
-        || preg_match('/^(\d{1,2})\s*(?:-|–|to)\s*(\d{1,2})$/u', $text, $match)) {
+    // Recognize explicit numeric grades at the beginning
+    // of the field or following a grade label.
+    $number = '(?:1[0-2]|[1-9])';
+
+    $rangePattern =
+        '/(?:^|\b(?:grades?|gr\.?)\s*)(' . $number . ')' .
+        '\s*(?:-|to)\s*(' . $number . ')\b/u';
+
+    if (preg_match($rangePattern, $text, $match)) {
         $start = (int) $match[1];
         $end = (int) $match[2];
 
         if ($start <= $end) {
-            for ($grade = max(6, $start); $grade <= min(12, $end); $grade++) {
+            for (
+                $grade = max(6, $start);
+                $grade <= min(12, $end);
+                $grade++
+            ) {
                 $grades[] = $grade;
             }
         }
-    } else {
-        preg_match_all('/(?<!\d)(?:6|7|8|9|10|11|12)(?!\d)/', $text, $matches);
-        $grades = array_map('intval', $matches[0]);
+
+        return $grades;
     }
 
-    return array_values(array_unique($grades));
+    // Recognize numeric grade lists, including "12;College".
+    // Only read the leading numeric portion.
+    $listPattern =
+        '/^(?:(?:grades?|gr\.?)\s*)?' .
+        '(' . $number .
+        '(?:\s*(?:,|;|\/|&|\band\b)\s*' .
+        $number . ')*)' .
+        '(?=\s*(?:$|[;(,\/]|\bgrade\b))/u';
+
+    if (preg_match($listPattern, $text, $match)) {
+        preg_match_all('/\d+/', $match[1], $numbers);
+
+        foreach ($numbers[0] as $numberValue) {
+            $grade = (int) $numberValue;
+
+            if ($grade >= 6 && $grade <= 12) {
+                $grades[] = $grade;
+            }
+        }
+
+        $grades = array_values(array_unique($grades));
+        sort($grades);
+
+        return $grades;
+    }
+
+    // Recognize explicitly named grade numbers.
+    preg_match_all(
+        '/\b(?:grade|grades|gr\.?)\s*(6|7|8|9|10|11|12)\b/u',
+        $text,
+        $matches
+    );
+
+    foreach ($matches[1] as $grade) {
+        $grades[] = (int) $grade;
+    }
+
+    if ($grades !== []) {
+        $grades = array_values(array_unique($grades));
+        sort($grades);
+
+        return $grades;
+    }
+
+    // Recognize specific high school classifications.
+    $namedGrades = [
+        9  => 'freshm[ae]n',
+        10 => 'sophomores?',
+        11 => 'juniors?',
+        12 => 'seniors?'
+    ];
+
+    if (str_contains($text, 'high school')) {
+        foreach ($namedGrades as $grade => $pattern) {
+            if (preg_match('/\b' . $pattern . '\b/u', $text)) {
+                $grades[] = $grade;
+            }
+        }
+    }
+
+    if ($grades !== []) {
+        return $grades;
+    }
+
+    // Explicit graduating senior eligibility.
+    if (preg_match('/^graduating seniors?\b/u', $text)) {
+        return [12];
+    }
+
+    // Broad school-level descriptions.
+    // Do not expand descriptions that explicitly say
+    // the eligible grade is unspecified.
+    if (preg_match(
+        '/\b(?:not specified|unspecified|unknown)\b/u',
+        $text
+    )) {
+        return [];
+    }
+
+    if (preg_match(
+        '/^middle\s+(?:and|&|\/)\s+high school' .
+        '(?:\s+students?)?(?:\s*\(under 19\))?$/u',
+        $text
+    )) {
+        return range(6, 12);
+    }
+
+    if (preg_match(
+        '/^middle school(?:\s+students?)?$/u',
+        $text
+    )) {
+        return range(6, 8);
+    }
+
+    if (preg_match(
+        '/^high school(?:\s+students?)?$/u',
+        $text
+    )) {
+        return range(9, 12);
+    }
+
+    // Age-based, college-only and ambiguous descriptions
+    // require manual review rather than guessed grades.
+    return [];
 }
 
 // Recognize a state abbreviation or full state name.
@@ -278,7 +410,35 @@ function validateScholarshipRow(array $row): array
 
     $classification = strtolower($cleaned['National vs. state/local']);
 
-    if (str_contains($classification, 'regional')) {
+    // Identify explicitly listed states in the State/region field.
+    $regionParts = preg_split(
+        '/\s*(?:[,;\/&]|\band\b|\bor\b)\s*/i',
+        $cleaned['State/region'],
+        -1,
+        PREG_SPLIT_NO_EMPTY
+    );
+
+    $eligibleStates = [];
+
+    foreach ($regionParts ?: [] as $regionPart) {
+        $regionCode = cleanImportState($regionPart);
+
+        if ($regionCode !== null && $regionCode !== 'NA') {
+            $eligibleStates[$regionCode] = true;
+        }
+    }
+
+    // Project rubric: eligibility spanning two or more states
+    // is classified as National.
+    if (count($eligibleStates) >= 2) {
+        $cleaned['classification'] = 'National';
+        $cleaned['state_code'] = 'NA';
+        $state = 'NA';
+
+        $warnings[] =
+            'Multi-state scholarship classified as National. ' .
+            'Verify original residency restrictions.';
+    } elseif (str_contains($classification, 'regional')) {
         // Regional eligibility may span several states.
         // Keep it out of the national category until reviewed.
         $cleaned['classification'] = 'State/Local';

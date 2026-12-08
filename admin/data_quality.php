@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 /*
  * Pathways to Scholarships
- * Iteration 10 - Data Quality Dashboard
+ * Data Quality Dashboard
  *
  * Reports scholarship data quality issues without
  * modifying scholarship records.
@@ -15,25 +15,27 @@ require_once $projectRoot . '/includes/db.php';
 require_once $projectRoot . '/includes/security.php';
 require_once $projectRoot . '/includes/config.php';
 
-// Preserve existing administrative authorization.
-
+// Administrative authorization.
 require_role('Administrator');
 
 ensure_session();
 
 $pdo = getDBConnection();
 
-// Each query is read-only and returns records needing review.
+// Each quality check is read-only.
 
 $qualityChecks = [
+
     'Expired Deadlines' => [
         'description' =>
             'Scholarships with application deadlines in the past.',
         'icon' => 'bi-calendar-x',
         'anchor' => 'expired-deadlines',
         'sql' => "
-            SELECT scholarship_id, scholarship_name,
-                   application_deadline AS issue_value
+            SELECT
+                scholarship_id,
+                scholarship_name,
+                application_deadline AS issue_value
             FROM scholarships
             WHERE status = 'active'
               AND application_deadline < CURRENT_DATE()
@@ -47,8 +49,10 @@ $qualityChecks = [
         'icon' => 'bi-clock-history',
         'anchor' => 'stale-verification',
         'sql' => "
-            SELECT scholarship_id, scholarship_name,
-                   verification_date AS issue_value
+            SELECT
+                scholarship_id,
+                scholarship_name,
+                verification_date AS issue_value
             FROM scholarships
             WHERE status = 'active'
               AND verification_date IS NOT NULL
@@ -61,44 +65,213 @@ $qualityChecks = [
 
     'Missing Key Fields' => [
         'description' =>
-            'Scholarships with missing important information.',
+            'Scholarships with missing important information, including names, official URLs, deadlines or verification dates.',
         'icon' => 'bi-file-earmark-excel',
         'anchor' => 'missing-fields',
         'sql' => "
-            SELECT scholarship_id, scholarship_name,
-                   CONCAT_WS(', ',
-                       IF(scholarship_name IS NULL
-                          OR TRIM(scholarship_name) = '',
-                          'Name', NULL),
-                       IF(official_url IS NULL
-                          OR TRIM(official_url) = '',
-                          'Official URL', NULL),
-                       IF(application_deadline IS NULL
-                          AND rolling_deadline = 0,
-                          'Deadline', NULL),
-                       IF(verification_date IS NULL,
-                          'Verification Date', NULL)
-                   ) AS issue_value
+            SELECT
+                scholarship_id,
+                scholarship_name,
+
+                CONCAT_WS(', ',
+
+                    IF(
+                        scholarship_name IS NULL
+                        OR TRIM(scholarship_name) = '',
+                        'Name',
+                        NULL
+                    ),
+
+                    IF(
+                        official_url IS NULL
+                        OR TRIM(official_url) = '',
+                        'Official URL',
+                        NULL
+                    ),
+
+                    IF(
+                        application_deadline IS NULL
+                        AND rolling_deadline = 0,
+                        'Deadline',
+                        NULL
+                    ),
+
+                    IF(
+                        verification_date IS NULL,
+                        'Verification Date',
+                        NULL
+                    )
+
+                ) AS issue_value
+
             FROM scholarships
+
             WHERE status = 'active'
+
               AND (
                   scholarship_name IS NULL
+
                   OR TRIM(scholarship_name) = ''
+
                   OR official_url IS NULL
+
                   OR TRIM(official_url) = ''
+
                   OR (
                       application_deadline IS NULL
                       AND rolling_deadline = 0
                   )
+
                   OR verification_date IS NULL
               )
+
             ORDER BY scholarship_name
+        "
+    ],
+
+    'Missing Grade Levels' => [
+        'description' =>
+            'Active scholarships without grade associations. Review original eligibility requirements before assigning grades.',
+        'icon' => 'bi-mortarboard',
+        'anchor' => 'missing-grade-levels',
+        'sql' => "
+            SELECT
+                s.scholarship_id,
+                s.scholarship_name,
+
+                CONCAT(
+                    'No grade levels assigned. School level: ',
+                    COALESCE(
+                        NULLIF(TRIM(s.school_level), ''),
+                        'Not specified'
+                    )
+                ) AS issue_value
+
+            FROM scholarships s
+
+            WHERE s.status = 'active'
+
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM scholarship_grades sg
+                  WHERE sg.scholarship_id = s.scholarship_id
+              )
+
+            ORDER BY s.scholarship_name
+        "
+    ],
+
+    'Missing Scholarship Categories' => [
+        'description' =>
+            'Active scholarships without an assigned scholarship category.',
+        'icon' => 'bi-tags',
+        'anchor' => 'missing-categories',
+        'sql' => "
+            SELECT
+                s.scholarship_id,
+                s.scholarship_name,
+                'No scholarship categories assigned'
+                    AS issue_value
+
+            FROM scholarships s
+
+            WHERE s.status = 'active'
+
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM scholarship_categories sc
+                  WHERE sc.scholarship_id = s.scholarship_id
+              )
+
+            ORDER BY s.scholarship_name
+        "
+    ],
+
+    'Missing Fields of Study' => [
+        'description' =>
+            'Active scholarships without an assigned field of study or area of interest.',
+        'icon' => 'bi-book',
+        'anchor' => 'missing-fields-of-study',
+        'sql' => "
+            SELECT
+                s.scholarship_id,
+                s.scholarship_name,
+                'No fields of study assigned'
+                    AS issue_value
+
+            FROM scholarships s
+
+            WHERE s.status = 'active'
+
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM scholarship_fields sf
+                  WHERE sf.scholarship_id = s.scholarship_id
+              )
+
+            ORDER BY s.scholarship_name
+        "
+    ],
+
+    'School-Level and Grade Inconsistencies' => [
+        'description' =>
+            'Scholarships with assigned grades that conflict with their recorded school level. Middle school is treated as grades 6–8 and high school as grades 9–12.',
+        'icon' => 'bi-exclamation-diamond',
+        'anchor' => 'grade-inconsistencies',
+        'sql' => "
+            SELECT
+                s.scholarship_id,
+                s.scholarship_name,
+
+                CONCAT(
+                    'School level: ',
+                    s.school_level,
+                    ' | Conflicting grades: ',
+
+                    GROUP_CONCAT(
+                        DISTINCT g.grade_number
+                        ORDER BY g.grade_number
+                        SEPARATOR ', '
+                    )
+
+                ) AS issue_value
+
+            FROM scholarships s
+
+            JOIN scholarship_grades sg
+                ON sg.scholarship_id = s.scholarship_id
+
+            JOIN grade_levels g
+                ON g.grade_id = sg.grade_id
+
+            WHERE s.status = 'active'
+
+              AND (
+                  (
+                      s.school_level = 'Middle School'
+                      AND g.grade_number NOT BETWEEN 6 AND 8
+                  )
+
+                  OR
+
+                  (
+                      s.school_level = 'High School'
+                      AND g.grade_number NOT BETWEEN 9 AND 12
+                  )
+              )
+
+            GROUP BY
+                s.scholarship_id,
+                s.scholarship_name,
+                s.school_level
+
+            ORDER BY s.scholarship_name
         "
     ],
 
     'Possible Duplicates' => [
         'description' =>
-            'Scholarships from the same provider with similar names and different official URLs. These are candidates for manual review.',
+            'Scholarships from the same provider with similar names and different normalized URLs. These are candidates for manual review.',
         'icon' => 'bi-files',
         'anchor' => 'possible-duplicates',
         'sql' => "
@@ -106,19 +279,26 @@ $qualityChecks = [
                 s.scholarship_id,
                 s.scholarship_name,
                 s.official_url,
+
                 other.scholarship_id AS other_id,
                 other.scholarship_name AS other_name,
                 other.official_url AS other_url
+
             FROM scholarships s
+
             JOIN scholarships other
-              ON other.provider_id = s.provider_id
-             AND other.scholarship_id > s.scholarship_id
+                ON other.provider_id = s.provider_id
+               AND other.scholarship_id > s.scholarship_id
+
             WHERE s.status = 'active'
               AND other.status = 'active'
+
               AND s.normalized_url IS NOT NULL
               AND other.normalized_url IS NOT NULL
+
               AND BINARY s.normalized_url <>
                   BINARY other.normalized_url
+
             ORDER BY s.scholarship_name
         "
     ]
@@ -162,7 +342,7 @@ function scholarshipNamesAreSimilar(
     return $percentage >= 85;
 }
 
-// Execute the existing quality checks.
+// Execute all configured quality checks.
 
 $results = [];
 
@@ -170,7 +350,9 @@ foreach ($qualityChecks as $name => $check) {
 
     $stmt = $pdo->query($check['sql']);
 
-    $records = $stmt->fetchAll();
+    $records = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+    // Process potential duplicate pairs.
 
     if ($name === 'Possible Duplicates') {
 
@@ -221,7 +403,7 @@ foreach ($qualityChecks as $name => $check) {
                     $flagged[$recordId] = [
                         'scholarship_id' => $recordId,
                         'scholarship_name' => $recordName,
-                        'issue_value' => $url
+                        'issue_value' => (string) $url
                     ];
                 }
 
@@ -243,7 +425,7 @@ foreach ($qualityChecks as $name => $check) {
     ];
 }
 
-// Calculate overview statistics from existing results.
+// Calculate dashboard summary statistics.
 
 $totalFlags = 0;
 $uniqueFlaggedRecords = [];
@@ -271,6 +453,80 @@ $uniqueIssueCount = count($uniqueFlaggedRecords);
 
 $checksPassed = count($results) - $checksWithIssues;
 
+// Calculate grade coverage statistics.
+
+$coverageStmt = $pdo->query("
+    SELECT
+        COUNT(*) AS active_scholarships,
+
+        COALESCE(
+            SUM(
+                CASE WHEN EXISTS (
+                    SELECT 1
+                    FROM scholarship_grades sg
+                    WHERE sg.scholarship_id = s.scholarship_id
+                )
+                THEN 1 ELSE 0 END
+            ),
+            0
+        ) AS with_grade_levels
+
+    FROM scholarships s
+    WHERE s.status = 'active'
+");
+
+$coverage = $coverageStmt->fetch(PDO::FETCH_ASSOC);
+
+$activeScholarships = (int) (
+    $coverage['active_scholarships'] ?? 0
+);
+
+$withGradeLevels = (int) (
+    $coverage['with_grade_levels'] ?? 0
+);
+
+$missingGradeLevels =
+    $activeScholarships - $withGradeLevels;
+
+$gradeCoverage = $activeScholarships > 0
+    ? ($withGradeLevels / $activeScholarships) * 100
+    : 0.0;
+
+// Summary cards.
+
+$summaryCards = [
+    [
+        'label' => 'Quality Checks',
+        'value' => (string) count($results),
+        'icon' => 'bi-clipboard-check',
+        'description' => 'Automated review categories.',
+        'color' => ''
+    ],
+    [
+        'label' => 'Total Issue Flags',
+        'value' => number_format($totalFlags),
+        'icon' => 'bi-flag',
+        'description' => 'Combined record flags across all checks.',
+        'color' => $totalFlags > 0
+            ? 'text-danger'
+            : 'text-success'
+    ],
+    [
+        'label' => 'Flagged Scholarships',
+        'value' => number_format($uniqueIssueCount),
+        'icon' => 'bi-database-exclamation',
+        'description' => 'Unique records requiring review.',
+        'color' => ''
+    ],
+    [
+        'label' => 'Checks Without Issues',
+        'value' => $checksPassed . ' / ' . count($results),
+        'icon' => 'bi-check-circle',
+        'description' => 'Review categories with no detected issues.',
+        'color' => 'text-success'
+    ]
+];
+
 $pageTitle = 'Data Quality Dashboard | Pathways to Scholarships';
 
 require_once $projectRoot . '/includes/header.php';
@@ -279,7 +535,7 @@ require_once $projectRoot . '/includes/nav.php';
 
 <main id="main-content">
 
-    <!-- Data quality hero -->
+    <!-- Dashboard hero -->
 
     <section class="hero-section">
 
@@ -296,14 +552,17 @@ require_once $projectRoot . '/includes/nav.php';
                     </div>
 
                     <h1 class="mb-3">
+
                         Data Quality Dashboard
+
                     </h1>
 
                     <p class="mb-4">
 
                         Identify incomplete scholarship records,
-                        outdated information and potential duplicates
-                        before exporting or sharing the dataset.
+                        outdated information, eligibility inconsistencies
+                        and potential duplicates before exporting or
+                        sharing the dataset.
 
                     </p>
 
@@ -364,8 +623,9 @@ require_once $projectRoot . '/includes/nav.php';
 
                 <p class="text-muted mb-0">
 
-                    Overview of detected issues across the
-                    four existing scholarship quality checks.
+                    Overview of detected issues across
+                    <?= count($results) ?>
+                    automated scholarship quality checks.
 
                 </p>
 
@@ -373,132 +633,43 @@ require_once $projectRoot . '/includes/nav.php';
 
             <div class="row g-3 mb-4">
 
-                <div class="col-12 col-sm-6 col-xl-3">
+                <?php foreach ($summaryCards as $card): ?>
 
-                    <div class="stat-card h-100">
+                    <div class="col-12 col-sm-6 col-xl-3">
 
-                        <div class="stat-icon mb-3">
+                        <div class="stat-card h-100">
 
-                            <i class="bi bi-clipboard-check fs-4"
-                               aria-hidden="true"></i>
+                            <div class="stat-icon mb-3">
 
-                        </div>
+                                <i class="bi <?= e($card['icon']) ?> fs-4"
+                                   aria-hidden="true"></i>
 
-                        <h3 class="stat-label mb-2">
-                            Quality Checks
-                        </h3>
+                            </div>
 
-                        <p class="stat-number mb-2">
+                            <h3 class="stat-label mb-2">
 
-                            <?= count($results) ?>
+                                <?= e($card['label']) ?>
 
-                        </p>
+                            </h3>
 
-                        <p class="small text-muted mb-0">
+                            <p class="stat-number mb-2
+                                      <?= e($card['color']) ?>">
 
-                            Automated review categories.
+                                <?= e($card['value']) ?>
 
-                        </p>
+                            </p>
 
-                    </div>
+                            <p class="small text-muted mb-0">
 
-                </div>
+                                <?= e($card['description']) ?>
 
-                <div class="col-12 col-sm-6 col-xl-3">
-
-                    <div class="stat-card h-100">
-
-                        <div class="stat-icon mb-3">
-
-                            <i class="bi bi-flag fs-4"
-                               aria-hidden="true"></i>
+                            </p>
 
                         </div>
 
-                        <h3 class="stat-label mb-2">
-                            Total Issue Flags
-                        </h3>
-
-                        <p class="stat-number mb-2
-                                  <?= $totalFlags > 0
-                                      ? 'text-danger' : 'text-success' ?>">
-
-                            <?= number_format($totalFlags) ?>
-
-                        </p>
-
-                        <p class="small text-muted mb-0">
-
-                            Combined record flags across all checks.
-
-                        </p>
-
                     </div>
 
-                </div>
-
-                <div class="col-12 col-sm-6 col-xl-3">
-
-                    <div class="stat-card h-100">
-
-                        <div class="stat-icon mb-3">
-
-                            <i class="bi bi-database-exclamation fs-4"
-                               aria-hidden="true"></i>
-
-                        </div>
-
-                        <h3 class="stat-label mb-2">
-                            Flagged Scholarships
-                        </h3>
-
-                        <p class="stat-number mb-2">
-
-                            <?= number_format($uniqueIssueCount) ?>
-
-                        </p>
-
-                        <p class="small text-muted mb-0">
-
-                            Unique records requiring review.
-
-                        </p>
-
-                    </div>
-
-                </div>
-
-                <div class="col-12 col-sm-6 col-xl-3">
-
-                    <div class="stat-card h-100">
-
-                        <div class="stat-icon mb-3">
-
-                            <i class="bi bi-check-circle fs-4"
-                               aria-hidden="true"></i>
-
-                        </div>
-
-                        <h3 class="stat-label mb-2">
-                            Checks Without Issues
-                        </h3>
-
-                        <p class="stat-number text-success mb-2">
-
-                            <?= $checksPassed ?>
-                            / <?= count($results) ?>
-
-                        </p>
-
-                        <p class="small text-muted mb-0">
-
-                            Review categories with no detected issues.
-
-                        </p>
-
-                    </div>
-
-                </div>
+                <?php endforeach; ?>
 
             </div>
 
@@ -514,7 +685,9 @@ require_once $projectRoot . '/includes/nav.php';
                         <div>
 
                             <h3 class="h6 mb-2">
+
                                 Scholarship Records Require Review
+
                             </h3>
 
                             <p class="mb-0">
@@ -522,11 +695,12 @@ require_once $projectRoot . '/includes/nav.php';
                                 The quality checks identified
 
                                 <strong>
+
                                     <?= number_format($uniqueIssueCount) ?>
+
                                 </strong>
 
-                                unique scholarship records
-                                requiring review.
+                                unique scholarship records requiring review.
 
                                 A record may appear in multiple
                                 quality categories.
@@ -546,12 +720,237 @@ require_once $projectRoot . '/includes/nav.php';
                     <i class="bi bi-check-circle me-2"
                        aria-hidden="true"></i>
 
-                    No issues were detected by the four
+                    No issues were detected by the
+                    <?= count($results) ?>
                     configured quality checks.
 
                 </div>
 
             <?php endif; ?>
+
+        </section>
+
+        <!-- Grade-level coverage -->
+
+        <section class="mb-5"
+                 aria-labelledby="grade-coverage-heading">
+
+            <div class="card">
+
+                <div class="card-body p-4">
+
+                    <div class="d-flex align-items-start gap-3 mb-4">
+
+                        <div class="stat-icon flex-shrink-0">
+
+                            <i class="bi bi-mortarboard fs-4"
+                               aria-hidden="true"></i>
+
+                        </div>
+
+                        <div>
+
+                            <h2 id="grade-coverage-heading"
+                                class="h4 mb-2">
+
+                                Grade-Level Coverage
+
+                            </h2>
+
+                            <p class="text-muted mb-0">
+
+                                Monitor the completeness of grade-level
+                                information used by scholarship search
+                                and personalized matching.
+
+                            </p>
+
+                        </div>
+
+                    </div>
+
+                    <div class="row g-3 mb-4">
+
+                        <div class="col-12 col-sm-6 col-xl-3">
+
+                            <div class="bg-light border rounded-3 p-3 h-100">
+
+                                <h3 class="small text-muted mb-2">
+
+                                    Active Scholarships
+
+                                </h3>
+
+                                <p class="h3 mb-0">
+
+                                    <?= number_format($activeScholarships) ?>
+
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-12 col-sm-6 col-xl-3">
+
+                            <div class="bg-light border rounded-3 p-3 h-100">
+
+                                <h3 class="small text-muted mb-2">
+
+                                    With Grade Levels
+
+                                </h3>
+
+                                <p class="h3 text-success mb-0">
+
+                                    <?= number_format($withGradeLevels) ?>
+
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-12 col-sm-6 col-xl-3">
+
+                            <div class="bg-light border rounded-3 p-3 h-100">
+
+                                <h3 class="small text-muted mb-2">
+
+                                    Missing Grade Levels
+
+                                </h3>
+
+                                <p class="h3 mb-0
+                                    <?= $missingGradeLevels > 0
+                                        ? 'text-danger'
+                                        : 'text-success' ?>">
+
+                                    <?= number_format($missingGradeLevels) ?>
+
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                        <div class="col-12 col-sm-6 col-xl-3">
+
+                            <div class="bg-light border rounded-3 p-3 h-100">
+
+                                <h3 class="small text-muted mb-2">
+
+                                    Grade Coverage
+
+                                </h3>
+
+                                <p class="h3 text-success mb-0">
+
+                                    <?php if ($activeScholarships > 0): ?>
+
+                                        <?= number_format($gradeCoverage, 2) ?>%
+
+                                    <?php else: ?>
+
+                                        N/A
+
+                                    <?php endif; ?>
+
+                                </p>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <?php if ($activeScholarships > 0): ?>
+
+                        <div class="d-flex justify-content-between
+                                    align-items-center flex-wrap gap-2 mb-2">
+
+                            <span class="fw-semibold small">
+
+                                Grade Association Completeness
+
+                            </span>
+
+                            <span class="small fw-semibold">
+
+                                <?= number_format($gradeCoverage, 2) ?>%
+
+                            </span>
+
+                        </div>
+
+                        <div class="progress mb-3"
+                             style="height: 12px;"
+                             role="progressbar"
+                             aria-label="Grade association completeness"
+                             aria-valuenow="<?= number_format(
+                                 $gradeCoverage, 2, '.', ''
+                             ) ?>"
+                             aria-valuemin="0"
+                             aria-valuemax="100">
+
+                            <div class="progress-bar bg-success"
+                                 style="width: <?= number_format(
+                                     $gradeCoverage, 2, '.', ''
+                                 ) ?>%;">
+
+                            </div>
+
+                        </div>
+
+                        <p class="small text-muted mb-4">
+
+                            <?= number_format($withGradeLevels) ?>
+
+                            of
+
+                            <?= number_format($activeScholarships) ?>
+
+                            active scholarships have at least one
+                            assigned grade level.
+
+                        </p>
+
+                    <?php else: ?>
+
+                        <p class="small text-muted">
+
+                            Grade coverage is unavailable because
+                            there are no active scholarships.
+
+                        </p>
+
+                    <?php endif; ?>
+
+                    <div class="alert alert-info mb-3">
+
+                        <i class="bi bi-info-circle me-2"
+                           aria-hidden="true"></i>
+
+                        Grade coverage measures completeness,
+                        not verified eligibility accuracy.
+                        Age-based, college-only or ambiguous
+                        eligibility may require manual review.
+
+                    </div>
+
+                    <a href="#missing-grade-levels"
+                       class="btn btn-outline-primary">
+
+                        <i class="bi bi-list-check me-2"
+                           aria-hidden="true"></i>
+
+                        Review Missing Grade Levels
+
+                    </a>
+
+                </div>
+
+            </div>
 
         </section>
 
@@ -594,7 +993,8 @@ require_once $projectRoot . '/includes/nav.php';
                         <a href="#<?= e($result['anchor']) ?>"
                            class="card h-100 text-decoration-none
                                   <?= $hasIssues
-                                      ? 'border-warning' : '' ?>">
+                                      ? 'border-warning'
+                                      : '' ?>">
 
                             <div class="card-body p-4
                                         d-flex flex-column">
@@ -716,8 +1116,7 @@ require_once $projectRoot . '/includes/nav.php';
                                     align-items-start
                                     justify-content-between gap-3">
 
-                            <div class="d-flex
-                                        align-items-start gap-3">
+                            <div class="d-flex align-items-start gap-3">
 
                                 <div class="stat-icon flex-shrink-0">
 
@@ -753,7 +1152,8 @@ require_once $projectRoot . '/includes/nav.php';
                                 <?= number_format($recordCount) ?>
 
                                 <?= $recordCount === 1
-                                    ? 'Record' : 'Records' ?>
+                                    ? 'Record'
+                                    : 'Records' ?>
 
                             </span>
 
@@ -764,8 +1164,6 @@ require_once $projectRoot . '/includes/nav.php';
                     <div class="card-body p-4">
 
                         <?php if (!$hasIssues): ?>
-
-                            <!-- No issues detected -->
 
                             <div class="text-center py-4">
 
@@ -798,11 +1196,47 @@ require_once $projectRoot . '/includes/nav.php';
                                        aria-hidden="true"></i>
 
                                     Possible duplicates are identified
-                                    using provider relationships and
-                                    scholarship name similarity.
+                                    using provider relationships,
+                                    different normalized URLs and
+                                    at least 85% normalized name similarity.
 
                                     Review these records manually
                                     before merging or removing them.
+
+                                </div>
+
+                            <?php elseif ($name === 'Missing Grade Levels'): ?>
+
+                                <div class="alert alert-info mb-4">
+
+                                    <i class="bi bi-info-circle me-2"
+                                       aria-hidden="true"></i>
+
+                                    Missing grade associations may prevent
+                                    scholarships from appearing in
+                                    grade-filtered searches or personalized
+                                    matches.
+
+                                    Do not assign grades unless supported
+                                    by the original eligibility requirements.
+
+                                </div>
+
+                            <?php elseif (
+                                $name === 'School-Level and Grade Inconsistencies'
+                            ): ?>
+
+                                <div class="alert alert-info mb-4">
+
+                                    <i class="bi bi-info-circle me-2"
+                                       aria-hidden="true"></i>
+
+                                    These records contain possible conflicts
+                                    between their recorded school level
+                                    and assigned grades.
+
+                                    Review the original eligibility
+                                    information before making corrections.
 
                                 </div>
 
@@ -825,7 +1259,8 @@ require_once $projectRoot . '/includes/nav.php';
                                         <?= number_format($recordCount) ?>
 
                                         scholarship record<?= $recordCount === 1
-                                            ? '' : 's' ?>
+                                            ? ''
+                                            : 's' ?>
 
                                         flagged for review.
 
@@ -836,19 +1271,27 @@ require_once $projectRoot . '/includes/nav.php';
                                         <tr>
 
                                             <th scope="col">
+
                                                 ID
+
                                             </th>
 
                                             <th scope="col">
+
                                                 Scholarship Name
+
                                             </th>
 
                                             <th scope="col">
+
                                                 Issue Details
+
                                             </th>
 
                                             <th scope="col">
+
                                                 Action
+
                                             </th>
 
                                         </tr>
@@ -857,24 +1300,25 @@ require_once $projectRoot . '/includes/nav.php';
 
                                     <tbody>
 
-                                        <?php foreach ($result['records'] as $record): ?>
+                                        <?php foreach (
+                                            $result['records'] as $record
+                                        ): ?>
 
                                             <?php
 
-                                            $recordId =
-                                                (int) $record['scholarship_id'];
+                                            $recordId = (int) (
+                                                $record['scholarship_id']
+                                            );
 
-                                            $recordName =
-                                                trim((string) (
-                                                    $record['scholarship_name']
-                                                    ?? ''
-                                                ));
+                                            $recordName = trim((string) (
+                                                $record['scholarship_name']
+                                                ?? ''
+                                            ));
 
                                             if ($recordName === '') {
 
                                                 $recordName =
                                                     'Unnamed Scholarship';
-
                                             }
 
                                             $issueValue = (string) (
@@ -886,7 +1330,6 @@ require_once $projectRoot . '/includes/nav.php';
 
                                                 $issueValue =
                                                     'Not specified';
-
                                             }
 
                                             ?>
@@ -917,9 +1360,14 @@ require_once $projectRoot . '/includes/nav.php';
                                                 <td class="text-break small"
                                                     style="min-width: 180px;">
 
-                                                    <?php if ($name === 'Possible Duplicates'): ?>
+                                                    <?php if (
+                                                        $name === 'Possible Duplicates'
+                                                    ): ?>
 
-                                                        <?php foreach (explode(' | ', $issueValue) as $detail): ?>
+                                                        <?php foreach (
+                                                            explode(' | ', $issueValue)
+                                                            as $detail
+                                                        ): ?>
 
                                                             <div class="mb-2">
 
@@ -983,7 +1431,8 @@ require_once $projectRoot . '/includes/nav.php';
                             <?= number_format($recordCount) ?>
 
                             flagged record<?= $recordCount === 1
-                                ? '' : 's' ?>
+                                ? ''
+                                : 's' ?>
 
                         </span>
 
@@ -1032,8 +1481,8 @@ require_once $projectRoot . '/includes/nav.php';
 
                         <p class="text-muted mb-0">
 
-                            How scholarship records are
-                            evaluated for administrative review.
+                            How scholarship records are evaluated
+                            for administrative review.
 
                         </p>
 
@@ -1043,113 +1492,36 @@ require_once $projectRoot . '/includes/nav.php';
 
                 <div class="row g-3">
 
-                    <div class="col-12 col-md-6 col-xl-3">
+                    <?php foreach (
+                        $qualityChecks as $name => $check
+                    ): ?>
 
-                        <div class="bg-light border
-                                    rounded-3 p-3 h-100">
+                        <div class="col-12 col-md-6 col-xl-3">
 
-                            <i class="bi bi-calendar-x
-                                      text-success fs-3"
-                               aria-hidden="true"></i>
+                            <div class="bg-light border
+                                        rounded-3 p-3 h-100">
 
-                            <h3 class="h6 mt-3 mb-2">
+                                <i class="bi <?= e($check['icon']) ?>
+                                          text-success fs-3"
+                                   aria-hidden="true"></i>
 
-                                Expired Deadlines
+                                <h3 class="h6 mt-3 mb-2">
 
-                            </h3>
+                                    <?= e($name) ?>
 
-                            <p class="small text-muted mb-0">
+                                </h3>
 
-                                Active scholarships with a known
-                                application deadline earlier
-                                than the current date.
+                                <p class="small text-muted mb-0">
 
-                            </p>
+                                    <?= e($check['description']) ?>
 
-                        </div>
+                                </p>
 
-                    </div>
-
-                    <div class="col-12 col-md-6 col-xl-3">
-
-                        <div class="bg-light border
-                                    rounded-3 p-3 h-100">
-
-                            <i class="bi bi-clock-history
-                                      text-success fs-3"
-                               aria-hidden="true"></i>
-
-                            <h3 class="h6 mt-3 mb-2">
-
-                                Stale Verification
-
-                            </h3>
-
-                            <p class="small text-muted mb-0">
-
-                                Active records last verified
-                                more than six calendar months ago.
-
-                            </p>
+                            </div>
 
                         </div>
 
-                    </div>
-
-                    <div class="col-12 col-md-6 col-xl-3">
-
-                        <div class="bg-light border
-                                    rounded-3 p-3 h-100">
-
-                            <i class="bi bi-file-earmark-text
-                                      text-success fs-3"
-                               aria-hidden="true"></i>
-
-                            <h3 class="h6 mt-3 mb-2">
-
-                                Missing Information
-
-                            </h3>
-
-                            <p class="small text-muted mb-0">
-
-                                Active records missing names,
-                                official URLs, required deadlines
-                                or verification dates.
-
-                            </p>
-
-                        </div>
-
-                    </div>
-
-                    <div class="col-12 col-md-6 col-xl-3">
-
-                        <div class="bg-light border
-                                    rounded-3 p-3 h-100">
-
-                            <i class="bi bi-files
-                                      text-success fs-3"
-                               aria-hidden="true"></i>
-
-                            <h3 class="h6 mt-3 mb-2">
-
-                                Potential Duplicates
-
-                            </h3>
-
-                            <p class="small text-muted mb-0">
-
-                                Active scholarships from the same
-                                provider with different normalized
-                                URLs and at least 85% normalized
-                                name similarity.
-
-                            </p>
-
-                        </div>
-
-                    </div>
+                    <?php endforeach; ?>
 
                 </div>
 
@@ -1163,7 +1535,9 @@ require_once $projectRoot . '/includes/nav.php';
                         <div>
 
                             <strong>
+
                                 Manual Review Required
+
                             </strong>
 
                             <p class="small mb-0 mt-1">
@@ -1176,6 +1550,9 @@ require_once $projectRoot . '/includes/nav.php';
                                 Always verify scholarship information
                                 with the original provider before
                                 making corrections.
+
+                                A record without detected issues is
+                                not necessarily fully verified.
 
                             </p>
 
