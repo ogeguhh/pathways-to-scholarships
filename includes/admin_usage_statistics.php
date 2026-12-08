@@ -12,10 +12,10 @@ function adminUsageQueries(): array
             FROM saved_scholarships b JOIN scholarships s ON s.scholarship_id = b.scholarship_id
             GROUP BY s.scholarship_id, s.scholarship_name ORDER BY total DESC, label, s.scholarship_id LIMIT 10',
         'Most-searched states' => 'SELECT s.state_name AS label, COUNT(*) AS total
-            FROM search_log l JOIN states s ON l.state_filter = CAST(s.state_id AS CHAR)
+            FROM search_log l JOIN states s ON CAST(l.state_filter AS BINARY) = CAST(s.state_id AS BINARY)
             GROUP BY s.state_id, s.state_name ORDER BY total DESC, label LIMIT 10',
         'Most-searched fields' => 'SELECT f.field_name AS label, COUNT(*) AS total
-            FROM search_log l JOIN fields_of_study f ON l.field_filter = CAST(f.field_id AS CHAR)
+            FROM search_log l JOIN fields_of_study f ON CAST(l.field_filter AS BINARY) = CAST(f.field_id AS BINARY)
             GROUP BY f.field_id, f.field_name ORDER BY total DESC, label LIMIT 10',
     ];
 }

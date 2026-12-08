@@ -204,7 +204,7 @@ require_once $projectRoot . '/includes/nav.php';
                         </a>
 
                         <a href="#export-section"
-                           class="btn btn-outline-light">
+                           class="btn btn-outline-dark">
 
                             <i class="bi bi-download me-2"
                                aria-hidden="true"></i>
