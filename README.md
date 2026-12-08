@@ -424,7 +424,11 @@ development database backups.
 
 ## Final Dataset Installation — Iteration 10
 
-The final dataset SQL file is distributed separately pending privacy review and team approval.
+The cleaned scholarship dataset is included in sql/seed_final_dataset.sql for team testing.
+
+It contains 301 active scholarships and the associated reference data. Existing user accounts, saved scholarships, import history, audit history, and archived scholarships are excluded.
+
+Team members should install this dataset into a new local database to preserve their existing work. This testing dataset is not a final production release.
 
 For a new installation using the cleaned scholarship dataset:
 
