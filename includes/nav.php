@@ -39,8 +39,13 @@ $currentPath = parse_url(
 
     <div class="container">
 
-        <a class="navbar-brand fw-bold" href="/">
-            Pathways to Scholarships
+        <a class="navbar-brand fw-bold d-inline-flex align-items-center" href="/">
+            <img src="/assets/images/pathways-logo.svg"
+                 alt=""
+                 width="40"
+                 height="40"
+                 class="me-2">
+            <span>Pathways to Scholarships</span>
         </a>
 
         <!-- Responsive navigation button for smaller screens. -->

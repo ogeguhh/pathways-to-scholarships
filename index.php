@@ -142,6 +142,96 @@ require_once __DIR__ . '/includes/nav.php';
             </p>
         </div>
     </section>
+
+    <section id="faq" class="container py-5"
+             aria-labelledby="faq-heading">
+        <h2 id="faq-heading" class="h3 text-center mb-4">
+            Frequently Asked Questions
+        </h2>
+
+        <div class="accordion" id="homeFaqAccordion">
+            <div class="accordion-item">
+                <h3 class="accordion-header">
+                    <button class="accordion-button" type="button"
+                            data-bs-toggle="collapse"
+                            data-bs-target="#homeFaqWho"
+                            aria-expanded="true"
+                            aria-controls="homeFaqWho">
+                        Who can use Pathways to Scholarships?
+                    </button>
+                </h3>
+                <div id="homeFaqWho"
+                     class="accordion-collapse collapse show"
+                     data-bs-parent="#homeFaqAccordion">
+                    <div class="accordion-body">
+                        The site is designed for middle and high school
+                        students, parents, and guardians.
+                    </div>
+                </div>
+            </div>
+
+            <div class="accordion-item">
+                <h3 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button"
+                            data-bs-toggle="collapse"
+                            data-bs-target="#homeFaqSearch"
+                            aria-expanded="false"
+                            aria-controls="homeFaqSearch">
+                        How do I find scholarships?
+                    </button>
+                </h3>
+                <div id="homeFaqSearch"
+                     class="accordion-collapse collapse"
+                     data-bs-parent="#homeFaqAccordion">
+                    <div class="accordion-body">
+                        Choose a state, grade level, and field of study
+                        above, then select Search Scholarships.
+                    </div>
+                </div>
+            </div>
+
+            <div class="accordion-item">
+                <h3 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button"
+                            data-bs-toggle="collapse"
+                            data-bs-target="#homeFaqApply"
+                            aria-expanded="false"
+                            aria-controls="homeFaqApply">
+                        Can I apply directly on this website?
+                    </button>
+                </h3>
+                <div id="homeFaqApply"
+                     class="accordion-collapse collapse"
+                     data-bs-parent="#homeFaqAccordion">
+                    <div class="accordion-body">
+                        No. Use the scholarship provider's official website
+                        for application instructions, eligibility, and
+                        current deadlines.
+                    </div>
+                </div>
+            </div>
+
+            <div class="accordion-item">
+                <h3 class="accordion-header">
+                    <button class="accordion-button collapsed" type="button"
+                            data-bs-toggle="collapse"
+                            data-bs-target="#homeFaqCoverage"
+                            aria-expanded="false"
+                            aria-controls="homeFaqCoverage">
+                        Are scholarships available nationwide?
+                    </button>
+                </h3>
+                <div id="homeFaqCoverage"
+                     class="accordion-collapse collapse"
+                     data-bs-parent="#homeFaqAccordion">
+                    <div class="accordion-body">
+                        The site includes national and state or local
+                        opportunities. Eligibility varies by scholarship.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
 </main>
 
 <?php
